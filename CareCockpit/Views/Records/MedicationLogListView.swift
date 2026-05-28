@@ -1,0 +1,111 @@
+import SwiftData
+import SwiftUI
+
+struct MedicationLogListView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \MedicationLog.time, order: .reverse) private var logs: [MedicationLog]
+    @State private var showingForm = false
+
+    var body: some View {
+        List {
+            Section {
+                SafetyBanner(
+                    text: "本 App 只记录用药情况，不提供加药、减药、停药建议。请严格遵医嘱，用药调整请咨询医生。",
+                    style: .medication
+                )
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+            }
+
+            if logs.isEmpty {
+                EmptyStateView(
+                    systemImage: "pills",
+                    title: "还没有用药记录",
+                    message: "只记录事实，不在这里做调整决定。"
+                )
+                .listRowBackground(Color.clear)
+            } else {
+                ForEach(logs, id: \.id) { log in
+                    NavigationLink {
+                        MedicationLogDetailView(log: log)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(log.time.formatted(date: .abbreviated, time: .shortened))
+                                .font(.headline)
+                            Text("\(displayName(log.medicineName)) · \(log.doseText) · 镇静 \(log.sedationLevel)/10")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .onDelete(perform: delete)
+            }
+        }
+        .navigationTitle("用药记录")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingForm = true
+                } label: {
+                    Label("新增", systemImage: "plus")
+                }
+            }
+        }
+        .sheet(isPresented: $showingForm) {
+            NavigationStack {
+                MedicationLogFormView()
+            }
+        }
+    }
+
+    private func displayName(_ value: String) -> String {
+        value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "未填写药名" : value
+    }
+
+    private func delete(at offsets: IndexSet) {
+        for index in offsets {
+            modelContext.delete(logs[index])
+        }
+        try? modelContext.save()
+    }
+}
+
+private struct MedicationLogDetailView: View {
+    let log: MedicationLog
+
+    var body: some View {
+        Form {
+            Section {
+                SafetyBanner(
+                    text: "本 App 只记录用药情况，不提供加药、减药、停药建议。请严格遵医嘱，用药调整请咨询医生。",
+                    style: .medication
+                )
+            }
+
+            Section("用药") {
+                LabeledContent("时间", value: log.time.formatted(date: .abbreviated, time: .shortened))
+                LabeledContent("药物", value: log.medicineName.isEmpty ? "未填写" : log.medicineName)
+                LabeledContent("剂量", value: log.doseText)
+                LabeledContent("原因", value: log.reason)
+                if let effectOnsetMinutes = log.effectOnsetMinutes {
+                    LabeledContent("起效时间", value: "\(effectOnsetMinutes) 分钟")
+                }
+            }
+
+            Section("药后状态") {
+                LabeledContent("镇静程度", value: "\(log.sedationLevel)/10")
+                if let duration = log.sedationDurationHours {
+                    LabeledContent("镇静持续", value: String(format: "%.1f 小时", duration))
+                }
+                LabeledContent("副作用", value: log.sideEffects.isEmpty ? "未记录" : log.sideEffects.joined(separator: "、"))
+            }
+
+            if !log.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Section("备注") {
+                    Text(log.note)
+                }
+            }
+        }
+        .navigationTitle("用药详情")
+    }
+}
+

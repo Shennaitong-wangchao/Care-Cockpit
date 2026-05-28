@@ -1,0 +1,36 @@
+name: CareCockpit
+options:
+  bundleIdPrefix: com.shennaitong
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+targets:
+  CareCockpit:
+    type: application
+    platform: iOS
+    sources:
+      - path: CareCockpit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shennaitong.CareCockpit
+        PRODUCT_NAME: CareCockpit
+        INFOPLIST_KEY_CFBundleDisplayName: Care Cockpit
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+schemes:
+  CareCockpit:
+    build:
+      targets:
+        CareCockpit: all
+    run:
+      config: Debug
+

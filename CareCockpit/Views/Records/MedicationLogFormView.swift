@@ -5,18 +5,33 @@ struct MedicationLogFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
-    @State private var time = Date()
-    @State private var medicineName = ""
-    @State private var doseText = "按医嘱"
-    @State private var reason = "医生安排"
-    @State private var effectOnsetMinutesText = ""
-    @State private var sedationLevel = 0
-    @State private var sedationDurationHoursText = ""
-    @State private var selectedSideEffects: Set<String> = []
-    @State private var note = ""
+    private let existingLog: MedicationLog?
+
+    @State private var time: Date
+    @State private var medicineName: String
+    @State private var doseText: String
+    @State private var reason: String
+    @State private var effectOnsetMinutesText: String
+    @State private var sedationLevel: Int
+    @State private var sedationDurationHoursText: String
+    @State private var selectedSideEffects: Set<String>
+    @State private var note: String
 
     private let reasonOptions = ["焦虑发作", "睡前", "医生安排", "其他"]
     private let sideEffectOptions = ["困倦", "头晕", "乏力", "注意力下降", "站不稳", "记忆模糊", "其他"]
+
+    init(existingLog: MedicationLog? = nil) {
+        self.existingLog = existingLog
+        _time = State(initialValue: existingLog?.time ?? Date())
+        _medicineName = State(initialValue: existingLog?.medicineName ?? "")
+        _doseText = State(initialValue: existingLog?.doseText ?? "按医嘱")
+        _reason = State(initialValue: existingLog?.reason ?? "医生安排")
+        _effectOnsetMinutesText = State(initialValue: existingLog?.effectOnsetMinutes.map(String.init) ?? "")
+        _sedationLevel = State(initialValue: existingLog?.sedationLevel ?? 0)
+        _sedationDurationHoursText = State(initialValue: existingLog?.sedationDurationHours.map { String(format: "%.1f", $0) } ?? "")
+        _selectedSideEffects = State(initialValue: Set(existingLog?.sideEffects ?? []))
+        _note = State(initialValue: existingLog?.note ?? "")
+    }
 
     var body: some View {
         Form {
@@ -62,7 +77,7 @@ struct MedicationLogFormView: View {
                     }
             }
         }
-        .navigationTitle("记录用药")
+        .navigationTitle(existingLog == nil ? "新增用药记录" : "编辑用药记录")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("取消") {
@@ -78,20 +93,43 @@ struct MedicationLogFormView: View {
     }
 
     private func save() {
+        let now = Date()
         let trimmedMedicineName = medicineName.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedDose = doseText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let log = MedicationLog(
-            time: time,
-            medicineName: trimmedMedicineName.isEmpty ? "未填写" : trimmedMedicineName,
-            doseText: trimmedDose.isEmpty ? "按医嘱" : trimmedDose,
-            reason: reason,
-            effectOnsetMinutes: Int(effectOnsetMinutesText.trimmingCharacters(in: .whitespacesAndNewlines)),
-            sedationLevel: sedationLevel,
-            sedationDurationHours: Double(sedationDurationHoursText.trimmingCharacters(in: .whitespacesAndNewlines)),
-            sideEffects: selectedSideEffects.sorted(),
-            note: note.trimmingCharacters(in: .whitespacesAndNewlines)
-        )
-        modelContext.insert(log)
+        let normalizedName = trimmedMedicineName.isEmpty ? "未填写" : trimmedMedicineName
+        let normalizedDose = trimmedDose.isEmpty ? "按医嘱" : trimmedDose
+        let effectOnset = Int(effectOnsetMinutesText.trimmingCharacters(in: .whitespacesAndNewlines))
+        let sedationDuration = Double(sedationDurationHoursText.trimmingCharacters(in: .whitespacesAndNewlines))
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let existingLog {
+            existingLog.time = time
+            existingLog.medicineName = normalizedName
+            existingLog.doseText = normalizedDose
+            existingLog.reason = reason
+            existingLog.effectOnsetMinutes = effectOnset
+            existingLog.sedationLevel = sedationLevel
+            existingLog.sedationDurationHours = sedationDuration
+            existingLog.sideEffects = selectedSideEffects.sorted()
+            existingLog.note = trimmedNote
+            existingLog.updatedAt = now
+        } else {
+            let log = MedicationLog(
+                time: time,
+                medicineName: normalizedName,
+                doseText: normalizedDose,
+                reason: reason,
+                effectOnsetMinutes: effectOnset,
+                sedationLevel: sedationLevel,
+                sedationDurationHours: sedationDuration,
+                sideEffects: selectedSideEffects.sorted(),
+                note: trimmedNote,
+                createdAt: now,
+                updatedAt: now
+            )
+            modelContext.insert(log)
+        }
+
         try? modelContext.save()
         dismiss()
     }
@@ -103,4 +141,3 @@ struct MedicationLogFormView: View {
     }
     .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
 }
-

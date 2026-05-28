@@ -5,17 +5,30 @@ struct StudyFrictionFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
-    @State private var time = Date()
-    @State private var subject = "未填写"
-    @State private var plannedTask = ""
-    @State private var selectedFrictionTypes: Set<String> = []
-    @State private var minimumNextStep = "只打开书"
-    @State private var completedMinimumStep = false
-    @State private var note = ""
+    private let existingLog: StudyFrictionLog?
+
+    @State private var time: Date
+    @State private var subject: String
+    @State private var plannedTask: String
+    @State private var selectedFrictionTypes: Set<String>
+    @State private var minimumNextStep: String
+    @State private var completedMinimumStep: Bool
+    @State private var note: String
 
     private let subjectOptions = ["未填写", "数学", "物理", "化学", "生物", "语文", "英语", "其他"]
     private let frictionOptions = ["不知道学什么", "任务太大", "题太难", "害怕落后", "身体困", "情绪堵住", "桌面太乱", "药后乏力", "手机分心", "其他"]
     private let minimumStepOptions = ["只打开书", "只写标题", "只做一道选择题", "只整理明天计划", "只休息不判罪"]
+
+    init(existingLog: StudyFrictionLog? = nil) {
+        self.existingLog = existingLog
+        _time = State(initialValue: existingLog?.time ?? Date())
+        _subject = State(initialValue: existingLog?.subject ?? "未填写")
+        _plannedTask = State(initialValue: existingLog?.plannedTask ?? "")
+        _selectedFrictionTypes = State(initialValue: Set(existingLog?.frictionTypes ?? []))
+        _minimumNextStep = State(initialValue: existingLog?.minimumNextStep ?? "只打开书")
+        _completedMinimumStep = State(initialValue: existingLog?.completedMinimumStep ?? false)
+        _note = State(initialValue: existingLog?.note ?? "")
+    }
 
     var body: some View {
         Form {
@@ -63,7 +76,7 @@ struct StudyFrictionFormView: View {
                     }
             }
         }
-        .navigationTitle("记录启动困难")
+        .navigationTitle(existingLog == nil ? "新增启动困难" : "编辑启动困难")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("取消") {
@@ -79,17 +92,36 @@ struct StudyFrictionFormView: View {
     }
 
     private func save() {
+        let now = Date()
         let trimmedTask = plannedTask.trimmingCharacters(in: .whitespacesAndNewlines)
-        let log = StudyFrictionLog(
-            time: time,
-            subject: subject == "未填写" ? nil : subject,
-            plannedTask: trimmedTask.isEmpty ? "未填写" : trimmedTask,
-            frictionTypes: selectedFrictionTypes.sorted(),
-            minimumNextStep: minimumNextStep,
-            completedMinimumStep: completedMinimumStep,
-            note: note.trimmingCharacters(in: .whitespacesAndNewlines)
-        )
-        modelContext.insert(log)
+        let normalizedSubject = subject == "未填写" ? nil : subject
+        let normalizedTask = trimmedTask.isEmpty ? "未填写" : trimmedTask
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let existingLog {
+            existingLog.time = time
+            existingLog.subject = normalizedSubject
+            existingLog.plannedTask = normalizedTask
+            existingLog.frictionTypes = selectedFrictionTypes.sorted()
+            existingLog.minimumNextStep = minimumNextStep
+            existingLog.completedMinimumStep = completedMinimumStep
+            existingLog.note = trimmedNote
+            existingLog.updatedAt = now
+        } else {
+            let log = StudyFrictionLog(
+                time: time,
+                subject: normalizedSubject,
+                plannedTask: normalizedTask,
+                frictionTypes: selectedFrictionTypes.sorted(),
+                minimumNextStep: minimumNextStep,
+                completedMinimumStep: completedMinimumStep,
+                note: trimmedNote,
+                createdAt: now,
+                updatedAt: now
+            )
+            modelContext.insert(log)
+        }
+
         try? modelContext.save()
         dismiss()
     }
@@ -101,4 +133,3 @@ struct StudyFrictionFormView: View {
     }
     .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
 }
-

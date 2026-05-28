@@ -56,7 +56,7 @@ private struct DailyCheckInDTO: Codable {
     let startupDifficulty: Int
     let note: String
     let createdAt: Date
-    let updatedAt: Date
+    let updatedAt: Date?
 
     init(_ model: DailyCheckIn) {
         id = model.id
@@ -85,6 +85,7 @@ private struct AnxietyEpisodeDTO: Codable {
     let medicationTaken: Bool
     let note: String
     let createdAt: Date
+    let updatedAt: Date?
 
     init(_ model: AnxietyEpisode) {
         id = model.id
@@ -97,6 +98,7 @@ private struct AnxietyEpisodeDTO: Codable {
         medicationTaken = model.medicationTaken
         note = model.note
         createdAt = model.createdAt
+        updatedAt = model.updatedAt
     }
 }
 
@@ -112,6 +114,7 @@ private struct MedicationLogDTO: Codable {
     let sideEffects: [String]
     let note: String
     let createdAt: Date
+    let updatedAt: Date?
 
     init(_ model: MedicationLog) {
         id = model.id
@@ -125,6 +128,7 @@ private struct MedicationLogDTO: Codable {
         sideEffects = model.sideEffects
         note = model.note
         createdAt = model.createdAt
+        updatedAt = model.updatedAt
     }
 }
 
@@ -138,6 +142,7 @@ private struct StudyFrictionLogDTO: Codable {
     let completedMinimumStep: Bool
     let note: String
     let createdAt: Date
+    let updatedAt: Date?
 
     init(_ model: StudyFrictionLog) {
         id = model.id
@@ -149,6 +154,7 @@ private struct StudyFrictionLogDTO: Codable {
         completedMinimumStep = model.completedMinimumStep
         note = model.note
         createdAt = model.createdAt
+        updatedAt = model.updatedAt
     }
 }
 
@@ -157,6 +163,7 @@ private struct AppSettingsDTO: Codable {
     let emergencyContactPhone: String?
     let doctorNote: String?
     let hasAcceptedDisclaimer: Bool
+    let isAppLockEnabled: Bool
     let createdAt: Date
     let updatedAt: Date
 
@@ -165,8 +172,8 @@ private struct AppSettingsDTO: Codable {
         emergencyContactPhone = model.emergencyContactPhone
         doctorNote = model.doctorNote
         hasAcceptedDisclaimer = model.hasAcceptedDisclaimer
+        isAppLockEnabled = model.isAppLockEnabled == true
         createdAt = model.createdAt
         updatedAt = model.updatedAt
     }
 }
-

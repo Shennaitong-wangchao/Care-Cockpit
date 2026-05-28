@@ -14,6 +14,7 @@ final class MedicationLog {
     private var sideEffectsJSON: String
     var note: String
     var createdAt: Date
+    var updatedAt: Date?
 
     var sideEffects: [String] {
         get { StringArrayCoding.decode(sideEffectsJSON) }
@@ -31,7 +32,8 @@ final class MedicationLog {
         sedationDurationHours: Double? = nil,
         sideEffects: [String] = [],
         note: String = "",
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        updatedAt: Date? = Date()
     ) {
         self.id = id
         self.time = time
@@ -44,6 +46,6 @@ final class MedicationLog {
         self.sideEffectsJSON = StringArrayCoding.encode(sideEffects)
         self.note = note
         self.createdAt = createdAt
+        self.updatedAt = updatedAt
     }
 }
-

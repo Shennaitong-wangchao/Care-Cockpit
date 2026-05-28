@@ -66,6 +66,7 @@ struct StudyFrictionListView: View {
 
 private struct StudyFrictionDetailView: View {
     let log: StudyFrictionLog
+    @State private var showingEditForm = false
 
     var body: some View {
         Form {
@@ -95,6 +96,17 @@ private struct StudyFrictionDetailView: View {
             }
         }
         .navigationTitle("启动摩擦详情")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("编辑") {
+                    showingEditForm = true
+                }
+            }
+        }
+        .sheet(isPresented: $showingEditForm) {
+            NavigationStack {
+                StudyFrictionFormView(existingLog: log)
+            }
+        }
     }
 }
-

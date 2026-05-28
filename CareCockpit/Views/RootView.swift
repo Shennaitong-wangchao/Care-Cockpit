@@ -2,22 +2,35 @@ import SwiftData
 import SwiftUI
 
 struct RootView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \AppSettings.createdAt) private var settings: [AppSettings]
+    @StateObject private var lockManager = AppLockManager()
 
     private var hasAcceptedDisclaimer: Bool {
         settings.first?.hasAcceptedDisclaimer ?? false
     }
 
+    private var isAppLockEnabled: Bool {
+        settings.first?.isAppLockEnabled == true
+    }
+
     var body: some View {
         Group {
-            if hasAcceptedDisclaimer {
-                MainTabView()
-            } else {
+            if !hasAcceptedDisclaimer {
                 OnboardingView()
+            } else if isAppLockEnabled && !lockManager.isUnlocked {
+                LockView(lockManager: lockManager)
+            } else {
+                MainTabView()
             }
         }
         .onAppear(perform: ensureSettings)
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .background && isAppLockEnabled {
+                lockManager.lock()
+            }
+        }
     }
 
     private func ensureSettings() {
@@ -31,4 +44,3 @@ struct RootView: View {
     RootView()
         .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
 }
-

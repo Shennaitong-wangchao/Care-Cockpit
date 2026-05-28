@@ -5,19 +5,34 @@ struct AnxietyEpisodeFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
-    @State private var startTime = Date()
-    @State private var hasEndTime = false
-    @State private var endTime = Date()
-    @State private var intensity = 5
-    @State private var selectedSymptoms: Set<String> = []
-    @State private var selectedTriggers: Set<String> = []
-    @State private var selectedCopingActions: Set<String> = []
-    @State private var medicationTaken = false
-    @State private var note = ""
+    private let existingEpisode: AnxietyEpisode?
+
+    @State private var startTime: Date
+    @State private var hasEndTime: Bool
+    @State private var endTime: Date
+    @State private var intensity: Int
+    @State private var selectedSymptoms: Set<String>
+    @State private var selectedTriggers: Set<String>
+    @State private var selectedCopingActions: Set<String>
+    @State private var medicationTaken: Bool
+    @State private var note: String
 
     private let symptomOptions = ["心慌", "胸闷", "手抖", "头晕", "想哭", "害怕", "失控感", "呼吸急促", "胃不舒服", "其他"]
     private let triggerOptions = ["学习", "家庭", "身体不适", "睡眠不足", "人际关系", "任务太大", "药物相关", "不明原因", "其他"]
     private let copingOptions = ["睡觉", "呼吸练习", "喝水", "找家人", "找医生/咨询师", "服药", "出门短距离走走", "暂停学习", "其他"]
+
+    init(existingEpisode: AnxietyEpisode? = nil) {
+        self.existingEpisode = existingEpisode
+        _startTime = State(initialValue: existingEpisode?.startTime ?? Date())
+        _hasEndTime = State(initialValue: existingEpisode?.endTime != nil)
+        _endTime = State(initialValue: existingEpisode?.endTime ?? Date())
+        _intensity = State(initialValue: existingEpisode?.intensity ?? 5)
+        _selectedSymptoms = State(initialValue: Set(existingEpisode?.symptoms ?? []))
+        _selectedTriggers = State(initialValue: Set(existingEpisode?.triggers ?? []))
+        _selectedCopingActions = State(initialValue: Set(existingEpisode?.copingActions ?? []))
+        _medicationTaken = State(initialValue: existingEpisode?.medicationTaken ?? false)
+        _note = State(initialValue: existingEpisode?.note ?? "")
+    }
 
     var body: some View {
         Form {
@@ -66,7 +81,7 @@ struct AnxietyEpisodeFormView: View {
                     }
             }
         }
-        .navigationTitle("记录焦虑发作")
+        .navigationTitle(existingEpisode == nil ? "新增焦虑发作" : "编辑焦虑发作")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("取消") {
@@ -82,17 +97,35 @@ struct AnxietyEpisodeFormView: View {
     }
 
     private func save() {
-        let episode = AnxietyEpisode(
-            startTime: startTime,
-            endTime: hasEndTime ? endTime : nil,
-            intensity: intensity,
-            symptoms: selectedSymptoms.sorted(),
-            triggers: selectedTriggers.sorted(),
-            copingActions: selectedCopingActions.sorted(),
-            medicationTaken: medicationTaken,
-            note: note.trimmingCharacters(in: .whitespacesAndNewlines)
-        )
-        modelContext.insert(episode)
+        let now = Date()
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let existingEpisode {
+            existingEpisode.startTime = startTime
+            existingEpisode.endTime = hasEndTime ? endTime : nil
+            existingEpisode.intensity = intensity
+            existingEpisode.symptoms = selectedSymptoms.sorted()
+            existingEpisode.triggers = selectedTriggers.sorted()
+            existingEpisode.copingActions = selectedCopingActions.sorted()
+            existingEpisode.medicationTaken = medicationTaken
+            existingEpisode.note = trimmedNote
+            existingEpisode.updatedAt = now
+        } else {
+            let episode = AnxietyEpisode(
+                startTime: startTime,
+                endTime: hasEndTime ? endTime : nil,
+                intensity: intensity,
+                symptoms: selectedSymptoms.sorted(),
+                triggers: selectedTriggers.sorted(),
+                copingActions: selectedCopingActions.sorted(),
+                medicationTaken: medicationTaken,
+                note: trimmedNote,
+                createdAt: now,
+                updatedAt: now
+            )
+            modelContext.insert(episode)
+        }
+
         try? modelContext.save()
         dismiss()
     }
@@ -104,4 +137,3 @@ struct AnxietyEpisodeFormView: View {
     }
     .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
 }
-

@@ -80,7 +80,7 @@ struct DailyCheckInFormView: View {
                     }
             }
         }
-        .navigationTitle(existingCheckIn == nil ? "记录今日状态" : "更新今日状态")
+        .navigationTitle(existingCheckIn == nil ? "新增今日状态" : "编辑今日状态")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("取消") {
@@ -139,4 +139,3 @@ struct DailyCheckInFormView: View {
     }
     .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
 }
-

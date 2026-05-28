@@ -13,6 +13,7 @@ final class AnxietyEpisode {
     var medicationTaken: Bool
     var note: String
     var createdAt: Date
+    var updatedAt: Date?
 
     var symptoms: [String] {
         get { StringArrayCoding.decode(symptomsJSON) }
@@ -39,7 +40,8 @@ final class AnxietyEpisode {
         copingActions: [String] = [],
         medicationTaken: Bool = false,
         note: String = "",
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        updatedAt: Date? = Date()
     ) {
         self.id = id
         self.startTime = startTime
@@ -51,6 +53,6 @@ final class AnxietyEpisode {
         self.medicationTaken = medicationTaken
         self.note = note
         self.createdAt = createdAt
+        self.updatedAt = updatedAt
     }
 }
-

@@ -12,7 +12,9 @@ struct SettingsView: View {
     @State private var emergencyContactName = ""
     @State private var emergencyContactPhone = ""
     @State private var doctorNote = ""
+    @State private var isAppLockEnabled = false
     @State private var showingClearConfirmation = false
+    @State private var showingAppLockUnavailable = false
 
     private var exportText: String {
         JSONExportService.export(
@@ -54,6 +56,18 @@ struct SettingsView: View {
                     .onChange(of: doctorNote) { saveSettings() }
             }
 
+            Section {
+                Toggle("启动 App 时需要验证", isOn: Binding(
+                    get: { isAppLockEnabled },
+                    set: { updateAppLock($0) }
+                ))
+                Text("开启后，下次进入 App 会调用系统 Face ID、Touch ID 或设备密码验证。App 不保存任何生物识别信息。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("隐私保护")
+            }
+
             Section("数据") {
                 ShareLink(item: exportText) {
                     Label("导出全部数据为 JSON", systemImage: "square.and.arrow.up")
@@ -76,6 +90,11 @@ struct SettingsView: View {
         } message: {
             Text("这会删除所有记录，并清空紧急联系人和复查备注。此操作不能撤销。")
         }
+        .alert("无法启用启动验证", isPresented: $showingAppLockUnavailable) {
+            Button("知道了", role: .cancel) {}
+        } message: {
+            Text("当前设备未设置 Face ID、Touch ID 或设备密码。设置完成后可以再开启。")
+        }
     }
 
     private func loadSettings() {
@@ -83,6 +102,7 @@ struct SettingsView: View {
         emergencyContactName = current.emergencyContactName ?? ""
         emergencyContactPhone = current.emergencyContactPhone ?? ""
         doctorNote = current.doctorNote ?? ""
+        isAppLockEnabled = current.isAppLockEnabled == true
     }
 
     private func saveSettings() {
@@ -90,8 +110,20 @@ struct SettingsView: View {
         current.emergencyContactName = emergencyContactName.trimmedOrNil
         current.emergencyContactPhone = emergencyContactPhone.trimmedOrNil
         current.doctorNote = doctorNote.trimmedOrNil
+        current.isAppLockEnabled = isAppLockEnabled
         current.updatedAt = Date()
         try? modelContext.save()
+    }
+
+    private func updateAppLock(_ enabled: Bool) {
+        if enabled && !AppLockManager.canUseDeviceAuthentication() {
+            isAppLockEnabled = false
+            showingAppLockUnavailable = true
+            return
+        }
+
+        isAppLockEnabled = enabled
+        saveSettings()
     }
 
     private func clearAllData() {
@@ -139,4 +171,3 @@ private extension String {
     }
     .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
 }
-

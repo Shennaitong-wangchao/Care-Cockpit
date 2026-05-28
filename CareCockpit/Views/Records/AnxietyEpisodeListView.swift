@@ -69,6 +69,7 @@ struct AnxietyEpisodeListView: View {
 
 private struct AnxietyEpisodeDetailView: View {
     let episode: AnxietyEpisode
+    @State private var showingEditForm = false
 
     var body: some View {
         Form {
@@ -98,6 +99,18 @@ private struct AnxietyEpisodeDetailView: View {
             }
         }
         .navigationTitle("发作详情")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("编辑") {
+                    showingEditForm = true
+                }
+            }
+        }
+        .sheet(isPresented: $showingEditForm) {
+            NavigationStack {
+                AnxietyEpisodeFormView(existingEpisode: episode)
+            }
+        }
     }
 
     private func tagSection(_ title: String, values: [String]) -> some View {
@@ -107,4 +120,3 @@ private struct AnxietyEpisodeDetailView: View {
         }
     }
 }
-

@@ -12,6 +12,7 @@ final class StudyFrictionLog {
     var completedMinimumStep: Bool
     var note: String
     var createdAt: Date
+    var updatedAt: Date?
 
     var frictionTypes: [String] {
         get { StringArrayCoding.decode(frictionTypesJSON) }
@@ -27,7 +28,8 @@ final class StudyFrictionLog {
         minimumNextStep: String = "只打开书",
         completedMinimumStep: Bool = false,
         note: String = "",
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        updatedAt: Date? = Date()
     ) {
         self.id = id
         self.time = time
@@ -38,6 +40,6 @@ final class StudyFrictionLog {
         self.completedMinimumStep = completedMinimumStep
         self.note = note
         self.createdAt = createdAt
+        self.updatedAt = updatedAt
     }
 }
-

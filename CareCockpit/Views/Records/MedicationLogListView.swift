@@ -71,6 +71,7 @@ struct MedicationLogListView: View {
 
 private struct MedicationLogDetailView: View {
     let log: MedicationLog
+    @State private var showingEditForm = false
 
     var body: some View {
         Form {
@@ -106,6 +107,17 @@ private struct MedicationLogDetailView: View {
             }
         }
         .navigationTitle("用药详情")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("编辑") {
+                    showingEditForm = true
+                }
+            }
+        }
+        .sheet(isPresented: $showingEditForm) {
+            NavigationStack {
+                MedicationLogFormView(existingLog: log)
+            }
+        }
     }
 }
-

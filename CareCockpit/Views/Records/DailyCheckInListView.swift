@@ -65,6 +65,7 @@ struct DailyCheckInListView: View {
 
 private struct DailyCheckInDetailView: View {
     let checkIn: DailyCheckIn
+    @State private var showingEditForm = false
 
     var body: some View {
         Form {
@@ -97,6 +98,17 @@ private struct DailyCheckInDetailView: View {
             }
         }
         .navigationTitle("状态详情")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("编辑") {
+                    showingEditForm = true
+                }
+            }
+        }
+        .sheet(isPresented: $showingEditForm) {
+            NavigationStack {
+                DailyCheckInFormView(existingCheckIn: checkIn)
+            }
+        }
     }
 }
-

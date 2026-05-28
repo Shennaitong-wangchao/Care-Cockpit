@@ -8,6 +8,7 @@ final class AppSettings {
     var emergencyContactPhone: String?
     var doctorNote: String?
     var hasAcceptedDisclaimer: Bool
+    var isAppLockEnabled: Bool?
     var createdAt: Date
     var updatedAt: Date
 
@@ -17,6 +18,7 @@ final class AppSettings {
         emergencyContactPhone: String? = nil,
         doctorNote: String? = nil,
         hasAcceptedDisclaimer: Bool = false,
+        isAppLockEnabled: Bool? = false,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -25,8 +27,8 @@ final class AppSettings {
         self.emergencyContactPhone = emergencyContactPhone
         self.doctorNote = doctorNote
         self.hasAcceptedDisclaimer = hasAcceptedDisclaimer
+        self.isAppLockEnabled = isAppLockEnabled
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
 }
-

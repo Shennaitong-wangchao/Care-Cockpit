@@ -21,6 +21,11 @@ struct LockView: View {
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+
+                Text("紧急情况下请联系家人、医生或急救。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
 
             if let errorMessage = lockManager.errorMessage {
@@ -52,4 +57,3 @@ struct LockView: View {
 #Preview {
     LockView(lockManager: AppLockManager())
 }
-

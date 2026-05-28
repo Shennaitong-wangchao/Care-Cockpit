@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 enum BackupExportService {
     static func makeBackup(
@@ -7,15 +8,24 @@ enum BackupExportService {
         medications: [MedicationLog],
         frictions: [StudyFrictionLog],
         settings: AppSettings?,
-        exportedAt: Date = Date()
+        safetyPlan: SafetyPlanDTO? = nil,
+        reminderSettings: ReminderSettingsDTO? = nil,
+        exportedAt: Date = Date(),
+        appBuildVersion: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+        deviceName: String? = UIDevice.current.name
     ) -> CareCockpitBackupDTO {
         CareCockpitBackupDTO(
             exportedAt: exportedAt,
+            appBuildVersion: appBuildVersion,
+            schemaVersion: AppConstants.schemaVersion,
+            deviceName: deviceName,
             dailyCheckIns: checkIns.map(DailyCheckInBackupDTO.init),
             anxietyEpisodes: episodes.map(AnxietyEpisodeBackupDTO.init),
             medicationLogs: medications.map(MedicationLogBackupDTO.init),
             studyFrictionLogs: frictions.map(StudyFrictionLogBackupDTO.init),
-            appSettings: settings.map(AppSettingsBackupDTO.init)
+            appSettings: settings.map(AppSettingsBackupDTO.init),
+            safetyPlan: safetyPlan,
+            reminderSettings: reminderSettings
         )
     }
 
@@ -43,4 +53,3 @@ enum BackupExportService {
         "CareCockpit_Backup_\(FileDateFormatter.fileStamp(from: date)).json"
     }
 }
-

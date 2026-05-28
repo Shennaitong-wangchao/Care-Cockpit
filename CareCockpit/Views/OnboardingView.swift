@@ -11,7 +11,7 @@ struct OnboardingView: View {
                 OnboardingPage(
                     systemImage: "heart.text.square",
                     title: "这是什么",
-                    message: "Care Cockpit 是一个个人状态记录工具，帮助你记录焦虑、睡眠、用药和学习启动困难，并整理复查摘要。"
+                    message: "Care Cockpit 是一个个人状态记录工具，帮助你记录焦虑、睡眠、用药和学习启动困难，并整理复查包。"
                 )
 
                 OnboardingPage(

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ImportPreviewView: View {
     let backup: CareCockpitBackupDTO
+    let preflight: BackupImportPreflight
     let mergeImport: () -> Void
     let replaceImport: () -> Void
 
@@ -12,19 +13,36 @@ struct ImportPreviewView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("导入前请确认这是你信任的备份文件。备份文件可能包含个人健康与状态记录。")
+                    Text("导入前请确认这是你信任的备份文件。\(AppConstants.backupPrivacyNotice)")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
 
                 Section("备份信息") {
-                    LabeledContent("应用", value: backup.appName)
-                    LabeledContent("备份版本", value: "\(backup.backupVersion)")
-                    LabeledContent("导出时间", value: backup.exportedAt.formatted(date: .abbreviated, time: .shortened))
-                    LabeledContent("今日状态", value: "\(backup.dailyCheckIns.count) 条")
-                    LabeledContent("焦虑发作", value: "\(backup.anxietyEpisodes.count) 条")
-                    LabeledContent("用药记录", value: "\(backup.medicationLogs.count) 条")
-                    LabeledContent("启动困难", value: "\(backup.studyFrictionLogs.count) 条")
+                    LabeledContent("应用", value: preflight.metadata.appName)
+                    LabeledContent("备份版本", value: "\(preflight.metadata.backupVersion)")
+                    LabeledContent("Schema", value: "\(preflight.metadata.schemaVersion)")
+                    LabeledContent("导出时间", value: preflight.metadata.exportedAt.formatted(date: .abbreviated, time: .shortened))
+                    if let appBuildVersion = preflight.metadata.appBuildVersion {
+                        LabeledContent("Build", value: appBuildVersion)
+                    }
+                    if let deviceName = preflight.metadata.deviceName {
+                        LabeledContent("设备", value: deviceName)
+                    }
+                }
+
+                Section("记录数量") {
+                    LabeledContent("今日状态", value: "\(preflight.recordCounts.dailyCheckIns) 条")
+                    LabeledContent("焦虑发作", value: "\(preflight.recordCounts.anxietyEpisodes) 条")
+                    LabeledContent("用药记录", value: "\(preflight.recordCounts.medicationLogs) 条")
+                    LabeledContent("启动困难", value: "\(preflight.recordCounts.studyFrictionLogs) 条")
+                    LabeledContent("包含设置", value: preflight.hasSettings ? "是" : "否")
+                    LabeledContent("包含示例数据", value: preflight.hasSampleData ? "是" : "否")
+                    LabeledContent("可能重复", value: "\(preflight.totalPotentialDuplicates) 条")
+                    if preflight.isUnsupportedVersion {
+                        Text("此备份版本当前不支持导入。")
+                            .foregroundStyle(.red)
+                    }
                 }
 
                 Section {
@@ -41,7 +59,7 @@ struct ImportPreviewView: View {
                         Label("替换导入", systemImage: "arrow.triangle.2.circlepath")
                     }
                 } footer: {
-                    Text("合并导入会保留现有数据，只加入备份中本机不存在的记录。替换导入会先清空当前本机记录。")
+                    Text("合并导入会保留现有数据，只加入备份中本机不存在的记录。替换导入会先完成预检，再清空当前本机记录并导入。")
                 }
             }
             .navigationTitle("导入预览")
@@ -64,4 +82,3 @@ struct ImportPreviewView: View {
         }
     }
 }
-

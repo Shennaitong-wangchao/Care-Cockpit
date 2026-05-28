@@ -13,13 +13,14 @@ struct BackupRestoreView: View {
     @State private var backupFileURL: URL?
     @State private var isImporting = false
     @State private var pendingBackup: CareCockpitBackupDTO?
+    @State private var pendingPreflight: BackupImportPreflight?
     @State private var showingImportPreview = false
     @State private var statusMessage: String?
     @State private var errorMessage: String?
 
     var body: some View {
         Section {
-            Text("备份文件包含个人健康与状态记录，请只保存到可信位置。")
+            Text(AppConstants.backupPrivacyNotice)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 
@@ -57,9 +58,10 @@ struct BackupRestoreView: View {
             handleImportResult(result)
         }
         .sheet(isPresented: $showingImportPreview) {
-            if let pendingBackup {
+            if let pendingBackup, let pendingPreflight {
                 ImportPreviewView(
                     backup: pendingBackup,
+                    preflight: pendingPreflight,
                     mergeImport: { applyBackup(pendingBackup, mode: .merge) },
                     replaceImport: { applyBackup(pendingBackup, mode: .replace) }
                 )
@@ -82,7 +84,9 @@ struct BackupRestoreView: View {
                 episodes: episodes,
                 medications: medications,
                 frictions: frictions,
-                settings: settings.first
+                settings: settings.first,
+                safetyPlan: SafetyPlanStore.load(),
+                reminderSettings: ReminderSettingsStore.load()
             )
             backupFileURL = try BackupExportService.writeBackupFile(backup)
             statusMessage = "备份文件已生成，可以分享保存。"
@@ -102,6 +106,15 @@ struct BackupRestoreView: View {
             }
             let data = try Data(contentsOf: url)
             pendingBackup = try BackupImportService.decodeBackup(from: data)
+            if let pendingBackup {
+                pendingPreflight = BackupImportService.preflight(
+                    pendingBackup,
+                    existingCheckIns: checkIns,
+                    existingEpisodes: episodes,
+                    existingMedications: medications,
+                    existingFrictions: frictions
+                )
+            }
             showingImportPreview = true
         } catch {
             errorMessage = "导入失败：\(error.localizedDescription)"
@@ -119,7 +132,9 @@ struct BackupRestoreView: View {
                 existingMedications: medications,
                 existingFrictions: frictions,
                 existingSettings: settings,
-                allowAppLock: AppLockManager.canUseDeviceAuthentication()
+                allowAppLock: AppLockManager.canUseDeviceAuthentication(),
+                saveSafetyPlan: { SafetyPlanStore.save($0) },
+                saveReminderSettings: { ReminderSettingsStore.save($0) }
             )
             statusMessage = mode == .merge ? "合并导入完成。" : "替换导入完成。"
         } catch {
@@ -127,4 +142,3 @@ struct BackupRestoreView: View {
         }
     }
 }
-

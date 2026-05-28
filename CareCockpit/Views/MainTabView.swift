@@ -34,7 +34,7 @@ struct MainTabView: View {
                 ReportView()
             }
             .tabItem {
-                Label("复查报告", systemImage: "doc.text")
+                Label("复查包", systemImage: "doc.text")
             }
             .tag(MainTab.report)
 
@@ -53,4 +53,3 @@ struct MainTabView: View {
     MainTabView()
         .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
 }
-

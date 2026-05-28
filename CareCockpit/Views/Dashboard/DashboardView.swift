@@ -52,7 +52,7 @@ struct DashboardView: View {
                         quickButton("记录启动困难", icon: "rectangle.and.pencil.and.ellipsis") {
                             activeSheet = .friction
                         }
-                        quickButton("生成复查摘要", icon: "doc.text.magnifyingglass") {
+                        quickButton("生成复查包", icon: "doc.text.magnifyingglass") {
                             openReport()
                         }
                     }
@@ -164,4 +164,3 @@ private enum DashboardSheet: Identifiable {
     }
     .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
 }
-

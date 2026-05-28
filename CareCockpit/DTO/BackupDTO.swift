@@ -1,39 +1,120 @@
 import Foundation
 
+struct BackupRecordCounts: Codable, Equatable {
+    var dailyCheckIns: Int
+    var anxietyEpisodes: Int
+    var medicationLogs: Int
+    var studyFrictionLogs: Int
+
+    var total: Int {
+        dailyCheckIns + anxietyEpisodes + medicationLogs + studyFrictionLogs
+    }
+}
+
+struct BackupMetadata: Codable, Equatable {
+    var appName: String
+    var backupVersion: Int
+    var exportedAt: Date
+    var appBuildVersion: String?
+    var schemaVersion: Int
+    var deviceName: String?
+    var recordCounts: BackupRecordCounts
+    var checksum: String?
+}
+
 struct CareCockpitBackupDTO: Codable {
-    static let currentVersion = 1
+    static let currentVersion = AppConstants.backupVersion
 
     var appName: String
     var backupVersion: Int
     var exportedAt: Date
+    var appBuildVersion: String?
+    var schemaVersion: Int?
+    var deviceName: String?
+    var recordCounts: BackupRecordCounts?
+    var checksum: String?
+    var metadata: BackupMetadata?
     var dailyCheckIns: [DailyCheckInBackupDTO]
     var anxietyEpisodes: [AnxietyEpisodeBackupDTO]
     var medicationLogs: [MedicationLogBackupDTO]
     var studyFrictionLogs: [StudyFrictionLogBackupDTO]
     var appSettings: AppSettingsBackupDTO?
+    var safetyPlan: SafetyPlanDTO?
+    var reminderSettings: ReminderSettingsDTO?
 
     init(
-        appName: String = "Care Cockpit",
+        appName: String = AppConstants.appName,
         backupVersion: Int = CareCockpitBackupDTO.currentVersion,
         exportedAt: Date = Date(),
+        appBuildVersion: String? = nil,
+        schemaVersion: Int = AppConstants.schemaVersion,
+        deviceName: String? = nil,
+        checksum: String? = nil,
         dailyCheckIns: [DailyCheckInBackupDTO],
         anxietyEpisodes: [AnxietyEpisodeBackupDTO],
         medicationLogs: [MedicationLogBackupDTO],
         studyFrictionLogs: [StudyFrictionLogBackupDTO],
-        appSettings: AppSettingsBackupDTO?
+        appSettings: AppSettingsBackupDTO?,
+        safetyPlan: SafetyPlanDTO? = nil,
+        reminderSettings: ReminderSettingsDTO? = nil
     ) {
         self.appName = appName
         self.backupVersion = backupVersion
         self.exportedAt = exportedAt
+        self.appBuildVersion = appBuildVersion
+        self.schemaVersion = schemaVersion
+        self.deviceName = deviceName
+        self.checksum = checksum
+        let counts = BackupRecordCounts(
+            dailyCheckIns: dailyCheckIns.count,
+            anxietyEpisodes: anxietyEpisodes.count,
+            medicationLogs: medicationLogs.count,
+            studyFrictionLogs: studyFrictionLogs.count
+        )
+        self.recordCounts = counts
         self.dailyCheckIns = dailyCheckIns
         self.anxietyEpisodes = anxietyEpisodes
         self.medicationLogs = medicationLogs
         self.studyFrictionLogs = studyFrictionLogs
         self.appSettings = appSettings
+        self.safetyPlan = safetyPlan
+        self.reminderSettings = reminderSettings
+        self.metadata = BackupMetadata(
+            appName: appName,
+            backupVersion: backupVersion,
+            exportedAt: exportedAt,
+            appBuildVersion: appBuildVersion,
+            schemaVersion: schemaVersion,
+            deviceName: deviceName,
+            recordCounts: counts,
+            checksum: checksum
+        )
     }
 
     var totalRecordCount: Int {
         dailyCheckIns.count + anxietyEpisodes.count + medicationLogs.count + studyFrictionLogs.count
+    }
+
+    var effectiveMetadata: BackupMetadata {
+        metadata ?? BackupMetadata(
+            appName: appName,
+            backupVersion: backupVersion,
+            exportedAt: exportedAt,
+            appBuildVersion: appBuildVersion,
+            schemaVersion: schemaVersion ?? AppConstants.schemaVersion,
+            deviceName: deviceName,
+            recordCounts: recordCounts ?? BackupRecordCounts(
+                dailyCheckIns: dailyCheckIns.count,
+                anxietyEpisodes: anxietyEpisodes.count,
+                medicationLogs: medicationLogs.count,
+                studyFrictionLogs: studyFrictionLogs.count
+            ),
+            checksum: checksum
+        )
+    }
+
+    var hasImportableSettings: Bool {
+        appSettings != nil || safetyPlan != nil || reminderSettings != nil
     }
 }
 
@@ -170,4 +251,3 @@ struct AppSettingsBackupDTO: Codable {
         updatedAt = model.updatedAt
     }
 }
-

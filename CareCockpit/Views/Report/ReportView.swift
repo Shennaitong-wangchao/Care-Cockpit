@@ -10,6 +10,7 @@ struct ReportView: View {
 
     @State private var selectedRange: DateRange = .last14
     @State private var selectedMode: ReportMode = .report
+    @State private var redactionOptions = ExportRedactionOptions.none
     @State private var copied = false
     @State private var markdownFileURL: URL?
     @State private var pdfFileURL: URL?
@@ -21,7 +22,8 @@ struct ReportView: View {
             medications: medications,
             checkIns: checkIns,
             frictions: frictions,
-            range: selectedRange
+            range: selectedRange,
+            redactionOptions: redactionOptions
         )
     }
 
@@ -46,13 +48,20 @@ struct ReportView: View {
 
             if selectedMode == .report {
                 reportContent
-            } else {
+            } else if selectedMode == .trends {
                 TrendsView(range: selectedRange)
+            } else {
+                WeeklyReviewView()
             }
         }
         .background(Color(uiColor: .systemGroupedBackground))
-        .navigationTitle("复查报告")
+        .navigationTitle("复查包")
         .onChange(of: selectedRange) {
+            copied = false
+            markdownFileURL = nil
+            pdfFileURL = nil
+        }
+        .onChange(of: redactionOptions) {
             copied = false
             markdownFileURL = nil
             pdfFileURL = nil
@@ -78,6 +87,21 @@ struct ReportView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
 
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Toggle("隐藏具体药名", isOn: $redactionOptions.hidesMedicineName)
+                        Toggle("隐藏剂量", isOn: $redactionOptions.hidesDose)
+                        Toggle("隐藏详细备注", isOn: $redactionOptions.hidesDetailedNotes)
+                        Toggle("隐藏具体时间，仅显示日期", isOn: $redactionOptions.hidesExactTime)
+                        Text(redactionOptions.isRedacted ? "当前导出会隐藏部分敏感字段，本地原始数据不会改变。" : "医生复查通常更适合完整记录；是否脱敏由你决定。")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 8)
+                } label: {
+                    Label("分享前脱敏", systemImage: redactionOptions.isRedacted ? "eye.slash" : "eye")
+                }
+
                 ReportPreviewView(markdown: markdown)
                     .frame(minHeight: 360)
 
@@ -86,7 +110,7 @@ struct ReportView: View {
                         UIPasteboard.general.string = markdown
                         copied = true
                     } label: {
-                        Label(copied ? "已复制" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        Label(copied ? "已复制" : "复制文本", systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
                     .buttonStyle(.borderedProminent)
 
@@ -161,15 +185,18 @@ struct ReportView: View {
 private enum ReportMode: String, CaseIterable, Identifiable {
     case report
     case trends
+    case weekly
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .report:
-            return "报告"
+            return "复查包"
         case .trends:
             return "趋势"
+        case .weekly:
+            return "周回顾"
         }
     }
 }

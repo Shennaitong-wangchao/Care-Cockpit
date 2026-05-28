@@ -18,7 +18,7 @@ enum SampleDataService {
             sleepQuality: 5,
             bodyStatus: "药后困倦",
             startupDifficulty: 7,
-            note: "\(marker) 示例今日状态：用于演示趋势与复查摘要。"
+            note: "\(marker) 示例今日状态：用于演示趋势与复查包。"
         ))
         modelContext.insert(DailyCheckIn(
             date: day1,

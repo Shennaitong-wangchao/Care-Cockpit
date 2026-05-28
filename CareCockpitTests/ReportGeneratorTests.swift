@@ -14,9 +14,9 @@ final class ReportGeneratorTests: XCTestCase {
             now: now
         )
 
-        XCTAssertTrue(markdown.contains("# Care Cockpit 复查摘要"))
-        XCTAssertTrue(markdown.contains("- 发作记录次数：0 次"))
-        XCTAssertTrue(markdown.contains("- 用药记录次数：0 次"))
+        XCTAssertTrue(markdown.contains("# Care Cockpit 复查包"))
+        XCTAssertTrue(markdown.contains("- 焦虑发作次数：0 次"))
+        XCTAssertTrue(markdown.contains("- 用药次数：0 次"))
         XCTAssertTrue(markdown.contains("以上内容来自个人记录"))
     }
 
@@ -35,7 +35,7 @@ final class ReportGeneratorTests: XCTestCase {
             now: now
         )
 
-        XCTAssertTrue(markdown.contains("- 发作记录次数：2 次"))
+        XCTAssertTrue(markdown.contains("- 焦虑发作次数：2 次"))
         XCTAssertTrue(markdown.contains("- 最高焦虑强度：8/10"))
         XCTAssertTrue(markdown.contains("学习（2 次）"))
     }
@@ -55,8 +55,8 @@ final class ReportGeneratorTests: XCTestCase {
             now: now
         )
 
-        XCTAssertTrue(markdown.contains("- 用药记录次数：2 次"))
-        XCTAssertTrue(markdown.contains("- 药后困倦/乏力相关记录次数：1 次"))
+        XCTAssertTrue(markdown.contains("- 用药次数：2 次"))
+        XCTAssertTrue(markdown.contains("- 药后困倦/乏力记录次数：1 次"))
     }
 
     func testEnhancedSectionsExist() {
@@ -79,11 +79,11 @@ final class ReportGeneratorTests: XCTestCase {
             now: now
         )
 
-        XCTAssertTrue(markdown.contains("## 近期状态变化"))
-        XCTAssertTrue(markdown.contains("## 复查时可向医生反馈的问题"))
-        XCTAssertTrue(markdown.contains("## 原始记录摘要"))
+        XCTAssertTrue(markdown.contains("## 趋势摘要"))
+        XCTAssertTrue(markdown.contains("## 复查问题清单"))
+        XCTAssertTrue(markdown.contains("## 焦虑发作时间线"))
         XCTAssertTrue(markdown.contains("可向医生确认"))
-        XCTAssertTrue(markdown.contains("最近 3 条焦虑发作"))
+        XCTAssertTrue(markdown.contains("启动困难是状态信号"))
     }
 
     func testReportRecordCountsRemainCorrectWithMixedData() {
@@ -96,9 +96,9 @@ final class ReportGeneratorTests: XCTestCase {
             now: now
         )
 
-        XCTAssertTrue(markdown.contains("- 发作记录次数：1 次"))
-        XCTAssertTrue(markdown.contains("- 用药记录次数：1 次"))
-        XCTAssertTrue(markdown.contains("- 高频启动摩擦 Top 3：任务太大（1 次）"))
+        XCTAssertTrue(markdown.contains("- 焦虑发作次数：1 次"))
+        XCTAssertTrue(markdown.contains("- 用药次数：1 次"))
+        XCTAssertTrue(markdown.contains("- 高频启动摩擦 Top 5：任务太大（1 次）"))
     }
 
     func testTopThreeCountsAndSortsByFrequency() {

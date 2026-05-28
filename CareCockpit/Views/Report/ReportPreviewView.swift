@@ -13,12 +13,11 @@ struct ReportPreviewView: View {
         }
         .background(Color(uiColor: .secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .accessibilityLabel("复查摘要预览")
+        .accessibilityLabel("复查包预览")
     }
 }
 
 #Preview {
-    ReportPreviewView(markdown: "# Care Cockpit 复查摘要\n\n- 焦虑发作记录次数：2 次")
+    ReportPreviewView(markdown: "# Care Cockpit 复查包\n\n- 焦虑发作次数：2 次")
         .padding()
 }
-

@@ -10,8 +10,8 @@ enum JSONExportService {
     ) -> String {
         let payload = ExportPayload(
             exportedAt: Date(),
-            appName: "Care Cockpit",
-            privacyNote: "当前版本所有数据仅保存在本机，不联网、不上传、不统计。",
+            appName: AppConstants.appName,
+            privacyNote: AppConstants.privacyNote,
             dailyCheckIns: checkIns.map(DailyCheckInDTO.init),
             anxietyEpisodes: episodes.map(AnxietyEpisodeDTO.init),
             medicationLogs: medications.map(MedicationLogDTO.init),

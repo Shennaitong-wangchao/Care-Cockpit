@@ -1,0 +1,412 @@
+import Foundation
+import SwiftData
+
+enum BackupImportMode {
+    case merge
+    case replace
+}
+
+enum BackupImportError: LocalizedError, Equatable {
+    case invalidAppName
+    case unsupportedVersion(Int)
+    case duplicateRecordIDs
+    case corruptFile
+    case noImportableContent
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidAppName:
+            return "文件不是 Care Cockpit 备份。"
+        case .unsupportedVersion(let version):
+            return "备份版本 \(version) 暂不支持。"
+        case .duplicateRecordIDs:
+            return "备份文件中存在重复记录，请确认文件来源后再试。"
+        case .corruptFile:
+            return "文件损坏或格式错误。"
+        case .noImportableContent:
+            return "备份文件中没有可导入的记录。"
+        }
+    }
+}
+
+struct BackupImportPreflight: Equatable {
+    var metadata: BackupMetadata
+    var recordCounts: BackupRecordCounts
+    var hasSettings: Bool
+    var hasSampleData: Bool
+    var isUnsupportedVersion: Bool
+    var duplicateDailyCheckIns: Int
+    var duplicateAnxietyEpisodes: Int
+    var duplicateMedicationLogs: Int
+    var duplicateStudyFrictionLogs: Int
+
+    var totalPotentialDuplicates: Int {
+        duplicateDailyCheckIns + duplicateAnxietyEpisodes + duplicateMedicationLogs + duplicateStudyFrictionLogs
+    }
+}
+
+enum BackupImportService {
+    static func decodeBackup(from data: Data) throws -> CareCockpitBackupDTO {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        do {
+            let backup = try decoder.decode(CareCockpitBackupDTO.self, from: data)
+            try validate(backup)
+            return backup
+        } catch let error as BackupImportError {
+            throw error
+        } catch {
+            throw BackupImportError.corruptFile
+        }
+    }
+
+    static func validate(_ backup: CareCockpitBackupDTO) throws {
+        let metadata = backup.effectiveMetadata
+        guard backup.appName == AppConstants.appName || metadata.appName == AppConstants.appName else {
+            throw BackupImportError.invalidAppName
+        }
+        guard metadata.backupVersion <= CareCockpitBackupDTO.currentVersion else {
+            throw BackupImportError.unsupportedVersion(metadata.backupVersion)
+        }
+        guard hasUniqueIDs(backup.dailyCheckIns.map(\.id)),
+              hasUniqueIDs(backup.anxietyEpisodes.map(\.id)),
+              hasUniqueIDs(backup.medicationLogs.map(\.id)),
+              hasUniqueIDs(backup.studyFrictionLogs.map(\.id)) else {
+            throw BackupImportError.duplicateRecordIDs
+        }
+        guard backup.totalRecordCount > 0 || backup.hasImportableSettings else {
+            throw BackupImportError.noImportableContent
+        }
+    }
+
+    static func preflight(
+        _ backup: CareCockpitBackupDTO,
+        existingCheckIns: [DailyCheckIn] = [],
+        existingEpisodes: [AnxietyEpisode] = [],
+        existingMedications: [MedicationLog] = [],
+        existingFrictions: [StudyFrictionLog] = []
+    ) -> BackupImportPreflight {
+        let metadata = backup.effectiveMetadata
+        return BackupImportPreflight(
+            metadata: metadata,
+            recordCounts: metadata.recordCounts,
+            hasSettings: backup.hasImportableSettings,
+            hasSampleData: containsSampleData(backup),
+            isUnsupportedVersion: metadata.backupVersion > CareCockpitBackupDTO.currentVersion,
+            duplicateDailyCheckIns: backup.dailyCheckIns.filter { containsDuplicate($0, in: existingCheckIns) }.count,
+            duplicateAnxietyEpisodes: backup.anxietyEpisodes.filter { containsDuplicate($0, in: existingEpisodes) }.count,
+            duplicateMedicationLogs: backup.medicationLogs.filter { containsDuplicate($0, in: existingMedications) }.count,
+            duplicateStudyFrictionLogs: backup.studyFrictionLogs.filter { containsDuplicate($0, in: existingFrictions) }.count
+        )
+    }
+
+    @MainActor
+    static func apply(
+        _ backup: CareCockpitBackupDTO,
+        mode: BackupImportMode,
+        modelContext: ModelContext,
+        existingCheckIns: [DailyCheckIn],
+        existingEpisodes: [AnxietyEpisode],
+        existingMedications: [MedicationLog],
+        existingFrictions: [StudyFrictionLog],
+        existingSettings: [AppSettings],
+        allowAppLock: Bool,
+        saveSafetyPlan: ((SafetyPlanDTO) -> Void)? = nil,
+        saveReminderSettings: ((ReminderSettingsDTO) -> Void)? = nil
+    ) throws {
+        try validate(backup)
+
+        if mode == .replace {
+            existingCheckIns.forEach(modelContext.delete)
+            existingEpisodes.forEach(modelContext.delete)
+            existingMedications.forEach(modelContext.delete)
+            existingFrictions.forEach(modelContext.delete)
+        }
+
+        let checkInIDs = mode == .merge ? Set(existingCheckIns.map(\.id)) : []
+        let episodeIDs = mode == .merge ? Set(existingEpisodes.map(\.id)) : []
+        let medicationIDs = mode == .merge ? Set(existingMedications.map(\.id)) : []
+        let frictionIDs = mode == .merge ? Set(existingFrictions.map(\.id)) : []
+        let checkInKeys = mode == .merge ? Set(existingCheckIns.map { DailyCheckInDedupKey($0) }) : []
+        let episodeKeys = mode == .merge ? Set(existingEpisodes.map { AnxietyEpisodeDedupKey($0) }) : []
+        let medicationKeys = mode == .merge ? Set(existingMedications.map { MedicationLogDedupKey($0) }) : []
+        let frictionKeys = mode == .merge ? Set(existingFrictions.map { StudyFrictionLogDedupKey($0) }) : []
+
+        for item in backup.dailyCheckIns where !checkInIDs.contains(item.id) && !checkInKeys.contains(DailyCheckInDedupKey(item)) {
+            modelContext.insert(item.model)
+        }
+        for item in backup.anxietyEpisodes where !episodeIDs.contains(item.id) && !episodeKeys.contains(AnxietyEpisodeDedupKey(item)) {
+            modelContext.insert(item.model)
+        }
+        for item in backup.medicationLogs where !medicationIDs.contains(item.id) && !medicationKeys.contains(MedicationLogDedupKey(item)) {
+            modelContext.insert(item.model)
+        }
+        for item in backup.studyFrictionLogs where !frictionIDs.contains(item.id) && !frictionKeys.contains(StudyFrictionLogDedupKey(item)) {
+            modelContext.insert(item.model)
+        }
+
+        if let appSettings = backup.appSettings {
+            let settings = existingSettings.first ?? AppSettings(hasAcceptedDisclaimer: true)
+            if existingSettings.isEmpty {
+                modelContext.insert(settings)
+            }
+            settings.emergencyContactName = appSettings.emergencyContactName
+            settings.emergencyContactPhone = appSettings.emergencyContactPhone
+            settings.doctorNote = appSettings.doctorNote
+            settings.hasAcceptedDisclaimer = true
+            settings.isAppLockEnabled = appSettings.isAppLockEnabled && allowAppLock
+            settings.updatedAt = Date()
+        }
+
+        do {
+            try modelContext.save()
+            if let safetyPlan = backup.safetyPlan {
+                saveSafetyPlan?(safetyPlan)
+            }
+            if let reminderSettings = backup.reminderSettings {
+                saveReminderSettings?(reminderSettings)
+            }
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+    }
+
+    private static func hasUniqueIDs(_ ids: [UUID]) -> Bool {
+        Set(ids).count == ids.count
+    }
+
+    private static func containsSampleData(_ backup: CareCockpitBackupDTO) -> Bool {
+        let marker = SampleDataService.marker
+        return backup.dailyCheckIns.contains { $0.note.contains(marker) }
+        || backup.anxietyEpisodes.contains { $0.note.contains(marker) }
+        || backup.medicationLogs.contains { $0.note.contains(marker) }
+        || backup.studyFrictionLogs.contains { $0.note.contains(marker) }
+    }
+}
+
+private extension DailyCheckInBackupDTO {
+    var model: DailyCheckIn {
+        DailyCheckIn(
+            id: id,
+            date: date,
+            moodScore: moodScore,
+            anxietyScore: anxietyScore,
+            energyScore: energyScore,
+            sleepHours: sleepHours,
+            sleepQuality: sleepQuality,
+            bodyStatus: bodyStatus,
+            startupDifficulty: startupDifficulty,
+            note: note,
+            createdAt: createdAt,
+            updatedAt: updatedAt ?? createdAt
+        )
+    }
+}
+
+private extension BackupImportService {
+    static func containsDuplicate(_ item: DailyCheckInBackupDTO, in existing: [DailyCheckIn]) -> Bool {
+        let idSet = Set(existing.map(\.id))
+        guard !idSet.contains(item.id) else { return true }
+        let keys = Set(existing.map { DailyCheckInDedupKey($0) })
+        return keys.contains(DailyCheckInDedupKey(item))
+    }
+
+    static func containsDuplicate(_ item: AnxietyEpisodeBackupDTO, in existing: [AnxietyEpisode]) -> Bool {
+        let idSet = Set(existing.map(\.id))
+        guard !idSet.contains(item.id) else { return true }
+        let keys = Set(existing.map { AnxietyEpisodeDedupKey($0) })
+        return keys.contains(AnxietyEpisodeDedupKey(item))
+    }
+
+    static func containsDuplicate(_ item: MedicationLogBackupDTO, in existing: [MedicationLog]) -> Bool {
+        let idSet = Set(existing.map(\.id))
+        guard !idSet.contains(item.id) else { return true }
+        let keys = Set(existing.map { MedicationLogDedupKey($0) })
+        return keys.contains(MedicationLogDedupKey(item))
+    }
+
+    static func containsDuplicate(_ item: StudyFrictionLogBackupDTO, in existing: [StudyFrictionLog]) -> Bool {
+        let idSet = Set(existing.map(\.id))
+        guard !idSet.contains(item.id) else { return true }
+        let keys = Set(existing.map { StudyFrictionLogDedupKey($0) })
+        return keys.contains(StudyFrictionLogDedupKey(item))
+    }
+}
+
+private struct DailyCheckInDedupKey: Hashable {
+    var date: Date
+    var moodScore: Int
+    var anxietyScore: Int
+    var energyScore: Int
+    var sleepHours: Double
+    var sleepQuality: Int
+    var bodyStatus: String?
+    var startupDifficulty: Int
+    var note: String
+
+    init(_ model: DailyCheckIn) {
+        date = model.date
+        moodScore = model.moodScore
+        anxietyScore = model.anxietyScore
+        energyScore = model.energyScore
+        sleepHours = model.sleepHours
+        sleepQuality = model.sleepQuality
+        bodyStatus = model.bodyStatus
+        startupDifficulty = model.startupDifficulty
+        note = model.note
+    }
+
+    init(_ dto: DailyCheckInBackupDTO) {
+        date = dto.date
+        moodScore = dto.moodScore
+        anxietyScore = dto.anxietyScore
+        energyScore = dto.energyScore
+        sleepHours = dto.sleepHours
+        sleepQuality = dto.sleepQuality
+        bodyStatus = dto.bodyStatus
+        startupDifficulty = dto.startupDifficulty
+        note = dto.note
+    }
+}
+
+private struct AnxietyEpisodeDedupKey: Hashable {
+    var startTime: Date
+    var intensity: Int
+    var symptoms: [String]
+    var triggers: [String]
+    var medicationTaken: Bool
+    var note: String
+
+    init(_ model: AnxietyEpisode) {
+        startTime = model.startTime
+        intensity = model.intensity
+        symptoms = model.symptoms.sorted()
+        triggers = model.triggers.sorted()
+        medicationTaken = model.medicationTaken
+        note = model.note
+    }
+
+    init(_ dto: AnxietyEpisodeBackupDTO) {
+        startTime = dto.startTime
+        intensity = dto.intensity
+        symptoms = dto.symptoms.sorted()
+        triggers = dto.triggers.sorted()
+        medicationTaken = dto.medicationTaken
+        note = dto.note
+    }
+}
+
+private struct MedicationLogDedupKey: Hashable {
+    var time: Date
+    var medicineName: String
+    var doseText: String
+    var reason: String
+    var sedationLevel: Int
+    var sideEffects: [String]
+    var note: String
+
+    init(_ model: MedicationLog) {
+        time = model.time
+        medicineName = model.medicineName
+        doseText = model.doseText
+        reason = model.reason
+        sedationLevel = model.sedationLevel
+        sideEffects = model.sideEffects.sorted()
+        note = model.note
+    }
+
+    init(_ dto: MedicationLogBackupDTO) {
+        time = dto.time
+        medicineName = dto.medicineName
+        doseText = dto.doseText
+        reason = dto.reason
+        sedationLevel = dto.sedationLevel
+        sideEffects = dto.sideEffects.sorted()
+        note = dto.note
+    }
+}
+
+private struct StudyFrictionLogDedupKey: Hashable {
+    var time: Date
+    var subject: String?
+    var plannedTask: String
+    var frictionTypes: [String]
+    var minimumNextStep: String
+    var completedMinimumStep: Bool
+    var note: String
+
+    init(_ model: StudyFrictionLog) {
+        time = model.time
+        subject = model.subject
+        plannedTask = model.plannedTask
+        frictionTypes = model.frictionTypes.sorted()
+        minimumNextStep = model.minimumNextStep
+        completedMinimumStep = model.completedMinimumStep
+        note = model.note
+    }
+
+    init(_ dto: StudyFrictionLogBackupDTO) {
+        time = dto.time
+        subject = dto.subject
+        plannedTask = dto.plannedTask
+        frictionTypes = dto.frictionTypes.sorted()
+        minimumNextStep = dto.minimumNextStep
+        completedMinimumStep = dto.completedMinimumStep
+        note = dto.note
+    }
+}
+
+private extension AnxietyEpisodeBackupDTO {
+    var model: AnxietyEpisode {
+        AnxietyEpisode(
+            id: id,
+            startTime: startTime,
+            endTime: endTime,
+            intensity: intensity,
+            symptoms: symptoms,
+            triggers: triggers,
+            copingActions: copingActions,
+            medicationTaken: medicationTaken,
+            note: note,
+            createdAt: createdAt,
+            updatedAt: updatedAt
+        )
+    }
+}
+
+private extension MedicationLogBackupDTO {
+    var model: MedicationLog {
+        MedicationLog(
+            id: id,
+            time: time,
+            medicineName: medicineName,
+            doseText: doseText,
+            reason: reason,
+            effectOnsetMinutes: effectOnsetMinutes,
+            sedationLevel: sedationLevel,
+            sedationDurationHours: sedationDurationHours,
+            sideEffects: sideEffects,
+            note: note,
+            createdAt: createdAt,
+            updatedAt: updatedAt
+        )
+    }
+}
+
+private extension StudyFrictionLogBackupDTO {
+    var model: StudyFrictionLog {
+        StudyFrictionLog(
+            id: id,
+            time: time,
+            subject: subject,
+            plannedTask: plannedTask,
+            frictionTypes: frictionTypes,
+            minimumNextStep: minimumNextStep,
+            completedMinimumStep: completedMinimumStep,
+            note: note,
+            createdAt: createdAt,
+            updatedAt: updatedAt
+        )
+    }
+}

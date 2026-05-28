@@ -45,6 +45,17 @@ struct SettingsView: View {
                 Text("医疗安全")
             }
 
+            Section("安全计划") {
+                NavigationLink {
+                    SafetyPlanView()
+                } label: {
+                    Label("查看与编辑安全计划", systemImage: "lifepreserver")
+                }
+                Text("安全计划是你自定义的应急信息卡，只保存在本机。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("紧急信息") {
                 TextField("家属/紧急联系人姓名", text: $emergencyContactName)
                     .onChange(of: emergencyContactName) { saveSettings() }
@@ -66,6 +77,17 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             } header: {
                 Text("隐私保护")
+            }
+
+            Section("本地提醒") {
+                NavigationLink {
+                    ReminderSettingsView()
+                } label: {
+                    Label("设置每日/每周/复查前提醒", systemImage: "bell.badge")
+                }
+                Text("提醒默认关闭；不会提醒服药，也不会根据评分给出医疗建议。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
 
             BackupRestoreView()

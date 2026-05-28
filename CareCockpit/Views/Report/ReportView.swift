@@ -9,7 +9,11 @@ struct ReportView: View {
     @Query(sort: \StudyFrictionLog.time, order: .reverse) private var frictions: [StudyFrictionLog]
 
     @State private var selectedRange: DateRange = .last14
+    @State private var selectedMode: ReportMode = .report
     @State private var copied = false
+    @State private var markdownFileURL: URL?
+    @State private var pdfFileURL: URL?
+    @State private var exportErrorMessage: String?
 
     private var markdown: String {
         ReportGenerator.generateMarkdown(
@@ -22,12 +26,15 @@ struct ReportView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("复查前，把零散记录整理成一份可复制的摘要。")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal)
-                .padding(.top)
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("显示内容", selection: $selectedMode) {
+                ForEach(ReportMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            .padding(.top)
 
             Picker("时间范围", selection: $selectedRange) {
                 ForEach(DateRange.allCases) { range in
@@ -37,31 +44,132 @@ struct ReportView: View {
             .pickerStyle(.segmented)
             .padding(.horizontal)
 
-            ReportPreviewView(markdown: markdown)
-                .padding(.horizontal)
-
-            HStack {
-                Button {
-                    UIPasteboard.general.string = markdown
-                    copied = true
-                } label: {
-                    Label(copied ? "已复制" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                }
-                .buttonStyle(.borderedProminent)
-
-                ShareLink(item: markdown) {
-                    Label("分享", systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.bordered)
-
-                Spacer()
+            if selectedMode == .report {
+                reportContent
+            } else {
+                TrendsView(range: selectedRange)
             }
-            .padding([.horizontal, .bottom])
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle("复查报告")
         .onChange(of: selectedRange) {
             copied = false
+            markdownFileURL = nil
+            pdfFileURL = nil
+        }
+        .alert("导出失败", isPresented: Binding(
+            get: { exportErrorMessage != nil },
+            set: { if !$0 { exportErrorMessage = nil } }
+        )) {
+            Button("知道了", role: .cancel) {}
+        } message: {
+            Text(exportErrorMessage ?? "请稍后再试。")
+        }
+    }
+
+    private var reportContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("复查前，把零散记录整理成一份可复制的摘要。")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+
+                Text(recordCountSummary)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+
+                ReportPreviewView(markdown: markdown)
+                    .frame(minHeight: 360)
+
+                HStack {
+                    Button {
+                        UIPasteboard.general.string = markdown
+                        copied = true
+                    } label: {
+                        Label(copied ? "已复制" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    }
+                    .buttonStyle(.borderedProminent)
+
+                    ShareLink(item: markdown) {
+                        Label("分享文本", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.bordered)
+
+                    Spacer()
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Button {
+                        exportMarkdown()
+                    } label: {
+                        Label("生成 Markdown 文件", systemImage: "doc.plaintext")
+                    }
+                    .buttonStyle(.bordered)
+
+                    if let markdownFileURL {
+                        ShareLink(item: markdownFileURL) {
+                            Label("分享 Markdown 文件", systemImage: "square.and.arrow.up")
+                        }
+                        .buttonStyle(.bordered)
+                    }
+
+                    Button {
+                        exportPDF()
+                    } label: {
+                        Label("生成 PDF 文件", systemImage: "doc.richtext")
+                    }
+                    .buttonStyle(.bordered)
+
+                    if let pdfFileURL {
+                        ShareLink(item: pdfFileURL) {
+                            Label("分享 PDF 文件", systemImage: "square.and.arrow.up")
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+            }
+            .padding()
+        }
+    }
+
+    private var recordCountSummary: String {
+        let start = selectedRange.startDate()
+        let scopedEpisodes = episodes.filter { $0.startTime >= start }
+        let scopedMedications = medications.filter { $0.time >= start }
+        let scopedCheckIns = checkIns.filter { $0.date >= start }
+        let scopedFrictions = frictions.filter { $0.time >= start }
+        return "本报告基于\(selectedRange.title)内的 \(scopedEpisodes.count) 条焦虑记录、\(scopedMedications.count) 条用药记录、\(scopedCheckIns.count) 条今日状态记录、\(scopedFrictions.count) 条启动困难记录生成。"
+    }
+
+    private func exportMarkdown() {
+        do {
+            markdownFileURL = try ReportFileExportService.writeMarkdownFile(markdown: markdown)
+        } catch {
+            exportErrorMessage = "Markdown 文件生成失败：\(error.localizedDescription)"
+        }
+    }
+
+    private func exportPDF() {
+        do {
+            pdfFileURL = try ReportFileExportService.writePDFFile(markdown: markdown)
+        } catch {
+            exportErrorMessage = "PDF 文件生成失败：\(error.localizedDescription)"
+        }
+    }
+}
+
+private enum ReportMode: String, CaseIterable, Identifiable {
+    case report
+    case trends
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .report:
+            return "报告"
+        case .trends:
+            return "趋势"
         }
     }
 }
@@ -72,4 +180,3 @@ struct ReportView: View {
     }
     .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
 }
-

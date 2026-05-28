@@ -68,6 +68,41 @@ struct SettingsView: View {
                 Text("隐私保护")
             }
 
+            BackupRestoreView()
+
+            Section {
+                Button {
+                    SampleDataService.deleteSampleData(
+                        modelContext: modelContext,
+                        checkIns: checkIns,
+                        episodes: episodes,
+                        medications: medications,
+                        frictions: frictions
+                    )
+                    SampleDataService.insertSampleData(modelContext: modelContext)
+                } label: {
+                    Label("添加示例数据", systemImage: "plus.circle")
+                }
+
+                Button(role: .destructive) {
+                    SampleDataService.deleteSampleData(
+                        modelContext: modelContext,
+                        checkIns: checkIns,
+                        episodes: episodes,
+                        medications: medications,
+                        frictions: frictions
+                    )
+                } label: {
+                    Label("清除示例数据", systemImage: "trash.circle")
+                }
+
+                Text("示例数据会在备注中标记 \(SampleDataService.marker)，清除时只删除示例记录，不影响真实记录。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("开发与演示")
+            }
+
             Section("数据") {
                 ShareLink(item: exportText) {
                     Label("导出全部数据为 JSON", systemImage: "square.and.arrow.up")

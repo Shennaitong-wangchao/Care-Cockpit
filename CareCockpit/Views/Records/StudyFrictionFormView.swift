@@ -14,6 +14,7 @@ struct StudyFrictionFormView: View {
     @State private var minimumNextStep: String
     @State private var completedMinimumStep: Bool
     @State private var note: String
+    @State private var validationMessages: [ValidationMessage] = []
 
     private let subjectOptions = ["未填写", "数学", "物理", "化学", "生物", "语文", "英语", "其他"]
     private let frictionOptions = ["不知道学什么", "任务太大", "题太难", "害怕落后", "身体困", "情绪堵住", "桌面太乱", "药后乏力", "手机分心", "其他"]
@@ -36,6 +37,12 @@ struct StudyFrictionFormView: View {
                 Text("先把下一步变小，小到身体愿意动一下。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+            }
+
+            if !validationMessages.isEmpty {
+                Section {
+                    ValidationMessageList(messages: validationMessages)
+                }
             }
 
             Section("任务") {
@@ -92,6 +99,12 @@ struct StudyFrictionFormView: View {
     }
 
     private func save() {
+        validationMessages = StudyFrictionValidator.validate(
+            plannedTask: plannedTask,
+            minimumNextStep: minimumNextStep
+        )
+        guard !validationMessages.hasErrors else { return }
+
         let now = Date()
         let trimmedTask = plannedTask.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalizedSubject = subject == "未填写" ? nil : subject

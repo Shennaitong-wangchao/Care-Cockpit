@@ -1,0 +1,89 @@
+import XCTest
+@testable import CareCockpit
+
+final class TrendAggregatorTests: XCTestCase {
+    private let calendar = Calendar(identifier: .gregorian)
+    private let now = Date(timeIntervalSince1970: 1_700_000_000)
+
+    func testEmptyDataDoesNotCrash() {
+        let summary = TrendAggregator.aggregate(
+            checkIns: [],
+            episodes: [],
+            medications: [],
+            frictions: [],
+            range: .last7,
+            now: now,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(summary.dailyScores.count, 7)
+        XCTAssertTrue(summary.dailyScores.allSatisfy { $0.anxietyScore == nil })
+        XCTAssertTrue(summary.episodes.allSatisfy { $0.count == 0 })
+        XCTAssertTrue(summary.medications.allSatisfy { $0.count == 0 })
+    }
+
+    func testDailyCheckInAggregatesByDayUsingLatestUpdate() {
+        let day = calendar.startOfDay(for: now)
+        let older = DailyCheckIn(
+            date: day.addingTimeInterval(8 * 3_600),
+            anxietyScore: 3,
+            energyScore: 6,
+            startupDifficulty: 4,
+            updatedAt: day.addingTimeInterval(9 * 3_600)
+        )
+        let newer = DailyCheckIn(
+            date: day.addingTimeInterval(10 * 3_600),
+            anxietyScore: 8,
+            energyScore: 2,
+            startupDifficulty: 7,
+            updatedAt: day.addingTimeInterval(11 * 3_600)
+        )
+
+        let summary = TrendAggregator.aggregate(
+            checkIns: [older, newer],
+            episodes: [],
+            medications: [],
+            frictions: [],
+            range: .last7,
+            now: now,
+            calendar: calendar
+        )
+
+        let point = summary.dailyScores.first { calendar.isDate($0.date, inSameDayAs: day) }
+        XCTAssertEqual(point?.anxietyScore, 8)
+        XCTAssertEqual(point?.energyScore, 2)
+        XCTAssertEqual(point?.startupDifficulty, 7)
+    }
+
+    func testAnxietyEpisodeCountAggregatesByDay() {
+        let day = calendar.startOfDay(for: now)
+        let episodes = [
+            AnxietyEpisode(startTime: day.addingTimeInterval(10 * 3_600), intensity: 4),
+            AnxietyEpisode(startTime: day.addingTimeInterval(12 * 3_600), intensity: 9)
+        ]
+
+        let summary = TrendAggregator.aggregate(
+            checkIns: [],
+            episodes: episodes,
+            medications: [],
+            frictions: [],
+            range: .last7,
+            now: now,
+            calendar: calendar
+        )
+
+        let point = summary.episodes.first { calendar.isDate($0.date, inSameDayAs: day) }
+        XCTAssertEqual(point?.count, 2)
+        XCTAssertEqual(point?.maxIntensity, 9)
+    }
+
+    func testTopThreeCountsAndSorts() {
+        let result = TrendAggregator.topThree(["任务太大", "身体困", "任务太大", "手机分心", "身体困", "任务太大", ""])
+
+        XCTAssertEqual(result.count, 3)
+        XCTAssertEqual(result[0].0, "任务太大")
+        XCTAssertEqual(result[0].1, 3)
+        XCTAssertEqual(result[1].0, "身体困")
+        XCTAssertEqual(result[1].1, 2)
+    }
+}

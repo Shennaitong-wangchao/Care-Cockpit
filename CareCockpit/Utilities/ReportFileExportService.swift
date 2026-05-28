@@ -1,0 +1,53 @@
+import Foundation
+import CoreText
+import UIKit
+
+enum ReportFileExportService {
+    static func writeMarkdownFile(markdown: String, now: Date = Date()) throws -> URL {
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("CareCockpit_ReviewSummary_\(FileDateFormatter.dayStamp(from: now)).md")
+        try Data(markdown.utf8).write(to: fileURL, options: [.atomic])
+        return fileURL
+    }
+
+    static func writePDFFile(markdown: String, now: Date = Date()) throws -> URL {
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("CareCockpit_ReviewSummary_\(FileDateFormatter.dayStamp(from: now)).pdf")
+        let pageRect = CGRect(x: 0, y: 0, width: 595, height: 842)
+        let renderer = UIGraphicsPDFRenderer(bounds: pageRect)
+        let text = markdown as NSString
+        let margin: CGFloat = 36
+        let textRect = pageRect.insetBy(dx: margin, dy: margin)
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: UIFont.monospacedSystemFont(ofSize: 11, weight: .regular),
+            .foregroundColor: UIColor.label
+        ]
+
+        try renderer.writePDF(to: fileURL) { context in
+            var remainingRange = NSRange(location: 0, length: text.length)
+            while remainingRange.length > 0 {
+                context.beginPage()
+                let framesetter = CTFramesetterCreateWithAttributedString(
+                    NSAttributedString(string: text.substring(with: remainingRange), attributes: attributes)
+                )
+                let path = CGMutablePath()
+                path.addRect(textRect)
+                let frame = CTFramesetterCreateFrame(
+                    framesetter,
+                    CFRange(location: 0, length: remainingRange.length),
+                    path,
+                    nil
+                )
+                CTFrameDraw(frame, context.cgContext)
+                let visibleRange = CTFrameGetVisibleStringRange(frame)
+                if visibleRange.length == 0 {
+                    break
+                }
+                remainingRange.location += visibleRange.length
+                remainingRange.length -= visibleRange.length
+            }
+        }
+
+        return fileURL
+    }
+}

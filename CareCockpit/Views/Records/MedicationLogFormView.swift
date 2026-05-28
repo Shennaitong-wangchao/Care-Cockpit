@@ -16,6 +16,7 @@ struct MedicationLogFormView: View {
     @State private var sedationDurationHoursText: String
     @State private var selectedSideEffects: Set<String>
     @State private var note: String
+    @State private var validationMessages: [ValidationMessage] = []
 
     private let reasonOptions = ["焦虑发作", "睡前", "医生安排", "其他"]
     private let sideEffectOptions = ["困倦", "头晕", "乏力", "注意力下降", "站不稳", "记忆模糊", "其他"]
@@ -40,6 +41,12 @@ struct MedicationLogFormView: View {
                     text: "本 App 只记录用药情况，不提供加药、减药、停药建议。请严格遵医嘱，用药调整请咨询医生。",
                     style: .medication
                 )
+            }
+
+            if !validationMessages.isEmpty {
+                Section {
+                    ValidationMessageList(messages: validationMessages)
+                }
             }
 
             Section("用药信息") {
@@ -93,6 +100,14 @@ struct MedicationLogFormView: View {
     }
 
     private func save() {
+        validationMessages = MedicationLogValidator.validate(
+            medicineName: medicineName,
+            doseText: doseText,
+            sedationLevel: sedationLevel,
+            sedationDurationHoursText: sedationDurationHoursText
+        )
+        guard !validationMessages.hasErrors else { return }
+
         let now = Date()
         let trimmedMedicineName = medicineName.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedDose = doseText.trimmingCharacters(in: .whitespacesAndNewlines)

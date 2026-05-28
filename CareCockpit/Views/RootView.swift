@@ -6,6 +6,7 @@ struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \AppSettings.createdAt) private var settings: [AppSettings]
     @StateObject private var lockManager = AppLockManager()
+    @State private var isPrivacyShieldVisible = false
 
     private var hasAcceptedDisclaimer: Bool {
         settings.first?.hasAcceptedDisclaimer ?? false
@@ -26,10 +27,19 @@ struct RootView: View {
             }
         }
         .onAppear(perform: ensureSettings)
+        .overlay {
+            if isPrivacyShieldVisible {
+                PrivacyShieldView()
+            }
+        }
         .onChange(of: scenePhase) { _, newPhase in
-            if newPhase == .background && isAppLockEnabled {
+            if AppLockPolicy.shouldLock(scenePhase: newPhase, isLockEnabled: isAppLockEnabled) {
                 lockManager.lock()
             }
+            isPrivacyShieldVisible = AppLockPolicy.shouldShowPrivacyShield(
+                scenePhase: newPhase,
+                isLockEnabled: isAppLockEnabled
+            )
         }
     }
 

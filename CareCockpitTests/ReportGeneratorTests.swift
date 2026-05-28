@@ -59,6 +59,48 @@ final class ReportGeneratorTests: XCTestCase {
         XCTAssertTrue(markdown.contains("- 药后困倦/乏力相关记录次数：1 次"))
     }
 
+    func testEnhancedSectionsExist() {
+        let episodes = [
+            AnxietyEpisode(startTime: now, intensity: 8, symptoms: ["心慌"], triggers: ["学习"])
+        ]
+        let medications = [
+            MedicationLog(time: now, medicineName: "按医嘱药物", doseText: "按医嘱", sideEffects: ["乏力"])
+        ]
+        let frictions = [
+            StudyFrictionLog(time: now, subject: "数学", plannedTask: "错题整理", frictionTypes: ["任务太大"], minimumNextStep: "只打开书")
+        ]
+
+        let markdown = ReportGenerator.generateMarkdown(
+            episodes: episodes,
+            medications: medications,
+            checkIns: [],
+            frictions: frictions,
+            range: .last7,
+            now: now
+        )
+
+        XCTAssertTrue(markdown.contains("## 近期状态变化"))
+        XCTAssertTrue(markdown.contains("## 复查时可向医生反馈的问题"))
+        XCTAssertTrue(markdown.contains("## 原始记录摘要"))
+        XCTAssertTrue(markdown.contains("可向医生确认"))
+        XCTAssertTrue(markdown.contains("最近 3 条焦虑发作"))
+    }
+
+    func testReportRecordCountsRemainCorrectWithMixedData() {
+        let markdown = ReportGenerator.generateMarkdown(
+            episodes: [AnxietyEpisode(startTime: now, intensity: 7)],
+            medications: [MedicationLog(time: now, medicineName: "按医嘱药物", doseText: "按医嘱")],
+            checkIns: [DailyCheckIn(date: now, anxietyScore: 5)],
+            frictions: [StudyFrictionLog(time: now, plannedTask: "数学一小节", frictionTypes: ["任务太大"])],
+            range: .last7,
+            now: now
+        )
+
+        XCTAssertTrue(markdown.contains("- 发作记录次数：1 次"))
+        XCTAssertTrue(markdown.contains("- 用药记录次数：1 次"))
+        XCTAssertTrue(markdown.contains("- 高频启动摩擦 Top 3：任务太大（1 次）"))
+    }
+
     func testTopThreeCountsAndSortsByFrequency() {
         let result = ReportGenerator.topThree(["学习", "家庭", "学习", "睡眠不足", "家庭", "家庭", ""])
 

@@ -16,6 +16,7 @@ struct DailyCheckInFormView: View {
     @State private var bodyStatus: String
     @State private var startupDifficulty: Int
     @State private var note: String
+    @State private var validationMessages: [ValidationMessage] = []
 
     private let bodyStatusOptions = ["未填写", "正常", "感冒", "头痛", "胃不舒服", "药后困倦", "其他"]
 
@@ -38,6 +39,12 @@ struct DailyCheckInFormView: View {
                 Text("10 秒内完成也可以，细节以后再补。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+            }
+
+            if !displayedValidationMessages.isEmpty {
+                Section {
+                    ValidationMessageList(messages: displayedValidationMessages)
+                }
             }
 
             Section("日期") {
@@ -96,6 +103,17 @@ struct DailyCheckInFormView: View {
     }
 
     private func save() {
+        validationMessages = DailyCheckInValidator.validate(
+            moodScore: moodScore,
+            anxietyScore: anxietyScore,
+            energyScore: energyScore,
+            sleepHours: sleepHours,
+            sleepQuality: sleepQuality,
+            startupDifficulty: startupDifficulty,
+            note: note
+        )
+        guard !validationMessages.hasErrors else { return }
+
         let now = Date()
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalizedBodyStatus = bodyStatus == "未填写" ? nil : bodyStatus
@@ -130,6 +148,21 @@ struct DailyCheckInFormView: View {
 
         try? modelContext.save()
         dismiss()
+    }
+
+    private var displayedValidationMessages: [ValidationMessage] {
+        let liveMessages = DailyCheckInValidator.validate(
+            moodScore: moodScore,
+            anxietyScore: anxietyScore,
+            energyScore: energyScore,
+            sleepHours: sleepHours,
+            sleepQuality: sleepQuality,
+            startupDifficulty: startupDifficulty,
+            note: note
+        ).filter { $0.severity == .warning }
+        return validationMessages + liveMessages.filter { warning in
+            !validationMessages.contains(where: { $0.text == warning.text })
+        }
     }
 }
 

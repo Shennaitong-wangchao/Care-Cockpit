@@ -12,10 +12,10 @@ struct PrivacyShieldView: View {
                     .foregroundStyle(Color.accentColor)
                     .accessibilityHidden(true)
 
-                Text("Care Cockpit 已保护")
+                Text("已保护")
                     .font(.title3.bold())
 
-                Text("回到 App 后验证即可继续。")
+                Text("回来后再验证一下就能继续了。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

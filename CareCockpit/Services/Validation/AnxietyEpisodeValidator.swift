@@ -12,11 +12,11 @@ enum AnxietyEpisodeValidator {
         var messages: [ValidationMessage] = []
 
         if !(0...10).contains(intensity) {
-            messages.append(.error("焦虑强度需要在 0 到 10 之间。"))
+            messages.append(.error("焦虑强度要在 0 到 10 之间。"))
         }
 
         if let endTime, endTime < startTime {
-            messages.append(.error("结束时间不能早于开始时间。"))
+            messages.append(.error("结束时间不能比开始时间早。"))
         }
 
         if symptoms.isEmpty && triggers.isEmpty && copingActions.isEmpty {

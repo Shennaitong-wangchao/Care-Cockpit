@@ -16,15 +16,15 @@ enum BackupImportError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidAppName:
-            return "文件不是 Care Cockpit 备份。"
+            return "这不是 Care Cockpit 的备份文件。"
         case .unsupportedVersion(let version):
             return "备份版本 \(version) 暂不支持。"
         case .duplicateRecordIDs:
-            return "备份文件中存在重复记录，请确认文件来源后再试。"
+            return "备份文件里有重复记录，确认一下文件来源再试。"
         case .corruptFile:
             return "文件损坏或格式错误。"
         case .noImportableContent:
-            return "备份文件中没有可导入的记录。"
+            return "备份文件里没有可以导入的记录。"
         }
     }
 }

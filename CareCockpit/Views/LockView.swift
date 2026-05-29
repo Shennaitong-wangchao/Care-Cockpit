@@ -13,16 +13,16 @@ struct LockView: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 8) {
-                Text("Care Cockpit 已锁定")
+                Text("已锁定")
                     .font(.title.bold())
                     .multilineTextAlignment(.center)
 
-                Text("验证通过后再查看本机记录。")
+                Text("验证通过后才能查看记录。")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
 
-                Text("紧急情况下请联系家人、医生或急救。")
+                Text("紧急情况请联系家人、医生或急救。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

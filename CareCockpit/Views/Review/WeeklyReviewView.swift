@@ -19,7 +19,7 @@ struct WeeklyReviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("每周看一次整体状态，少一点每天盯分数的压力。")
+                Text("每周看一眼整体状态，不用天天盯着分数看。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
 

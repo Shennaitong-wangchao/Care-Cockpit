@@ -72,7 +72,7 @@ struct ReportGenerator {
         lines.append("- 数据来源记录数量：今日状态 \(scopedCheckIns.count) 条，焦虑/惊恐发作 \(episodeCount) 条，用药 \(medicationCount) 条，学习启动摩擦 \(scopedFrictions.count) 条，睡眠记录 \(scopedSleepSessions.count) 条")
         lines.append("- 安全声明：\(AppConstants.medicalBoundaryNotice)")
         lines.append("- 隐私声明：\(AppConstants.privacyNote)")
-        lines.append("- 脱敏状态：\(redactionOptions.isRedacted ? "已按用户选择隐藏部分敏感字段" : "未脱敏")")
+        lines.append("- 脱敏状态：\(redactionOptions.isRedacted ? "部分敏感信息已隐藏" : "未隐藏")")
         lines.append("")
         lines.append("## 状态概览")
         lines.append("- 焦虑发作次数：\(episodeCount) 次")
@@ -104,8 +104,8 @@ struct ReportGenerator {
             calendar: calendar
         ))
         lines.append("")
-        lines.append("## 用药沟通表")
-        lines.append("以下为个人记录，不代表用药建议。用药方案请以医生判断为准。")
+        lines.append("## 用药记录")
+        lines.append("下面的用药记录只供参考，不能替代医生的建议。")
         lines.append("")
         lines.append("| 时间 | 药名 | 剂量文本 | 原因 | 镇静程度 | 镇静持续时间 | 副作用 | 备注 |")
         lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
@@ -178,40 +178,40 @@ struct ReportGenerator {
 
         let highIntensityEpisodes = episodes.filter { $0.intensity >= 7 }
         if highIntensityEpisodes.isEmpty {
-            lines.append("- 记录显示，本时间范围内暂未出现 7 分及以上的焦虑强度记录。")
+            lines.append("- 这段时间没有记录到 7 分及以上的焦虑发作。")
         } else {
             let periods = topItems(highIntensityEpisodes.map { periodLabel(for: $0.startTime, calendar: calendar) }, limit: 3)
-            lines.append("- 记录显示，较高焦虑强度主要出现在：\(formatTop(periods))。")
+            lines.append("- 焦虑比较高的时候多出现在：\(formatTop(periods))。")
         }
 
-        lines.append("- 记录中较常见的触发因素包括：\(formatTop(topTriggers))。")
-        lines.append("- 启动困难记录中较常见的因素包括：\(formatTop(topFrictions))。")
-        lines.append("- 用药后困倦/乏力相关记录出现 \(fatigueRelatedCount) 次。")
+        lines.append("- 比较常遇到的触发因素有：\(formatTop(topTriggers))。")
+        lines.append("- 启动困难时常见的原因有：\(formatTop(topFrictions))。")
+        lines.append("- 记录了 \(fatigueRelatedCount) 次用药后困倦或乏力。")
 
         if !checkIns.isEmpty {
-            lines.append("- 已记录 \(checkIns.count) 条睡眠与精力状态，可作为复查沟通材料。")
+            lines.append("- 记录了 \(checkIns.count) 条状态，方便和医生沟通。")
         }
 
         if sleepStats.sessionCount > 0 {
-            lines.append("- 记录显示，睡眠片段共 \(sleepStats.sessionCount) 条，白天睡眠 \(sleepStats.daytimeSessionCount) 次。")
+            lines.append("- 记录了 \(sleepStats.sessionCount) 段睡眠，白天小睡 \(sleepStats.daytimeSessionCount) 次。")
             if sleepStats.medicationSleepCount > 0 {
-                lines.append("- 药后睡眠记录出现 \(sleepStats.medicationSleepCount) 次。")
+                lines.append("- 药后睡眠记录了 \(sleepStats.medicationSleepCount) 次。")
             }
             if sleepStats.anxietyRecoveryCount > 0 {
-                lines.append("- 焦虑后恢复睡眠记录出现 \(sleepStats.anxietyRecoveryCount) 次。")
+                lines.append("- 焦虑后恢复睡眠记录了 \(sleepStats.anxietyRecoveryCount) 次。")
             }
             let stillTiredCount = sleepStats.afterWakeCounts["仍然困", default: 0] + sleepStats.afterWakeCounts["头昏", default: 0]
             if stillTiredCount > 0 {
-                lines.append("- 醒后仍困/头昏等状态出现 \(stillTiredCount) 次，可在复查时向医生反馈。")
+                lines.append("- 醒来还觉得困或头昏的情况出现了 \(stillTiredCount) 次，复诊时可以告诉医生。")
             }
         }
 
         if medications.isEmpty {
-            lines.append("- 当前时间范围内没有用药记录。")
+            lines.append("- 这段时间还没有用药记录。")
         }
 
         if frictions.isEmpty {
-            lines.append("- 当前时间范围内没有学习启动摩擦记录。")
+            lines.append("- 这段时间还没有启动困难的记录。")
         }
 
         return lines
@@ -262,39 +262,39 @@ struct ReportGenerator {
         sleepStats: SleepReportSummary
     ) -> [String] {
         var questions: [String] = [
-            "- 可向医生确认：下一阶段复查前，哪些记录指标最值得继续保留？",
-            "- 可向医生确认：当焦虑/惊恐发作时，哪些情况需要及时联系家人、医生或急救？",
-            "- 可向医生反馈：睡眠、精力和启动困难之间是否需要继续观察？"
+            "- 可以问问医生：接下来这段时间，哪些状态最值得继续记录？",
+            "- 可以问问医生：焦虑或惊恐发作到什么程度，需要马上联系家人或医生？",
+            "- 可以问问医生：睡眠、精力和启动困难之间有没有关联，需要继续留意？"
         ]
 
         if medicationCount > 0 {
-            questions.append("- 可向医生确认：当前按医嘱用药后的困倦、注意力变化或白天影响，是否需要继续重点记录？")
-            questions.append("- 可向医生确认：当前用药沟通表中的记录方式是否足够支持复查判断？")
+            questions.append("- 可以问问医生：用药后的困倦、注意力下降或白天状态，还需要重点记录吗？")
+            questions.append("- 可以问问医生：目前的用药记录方式，对医生判断够不够用？")
         }
 
         if fatigueRelatedCount > 0 {
-            questions.append("- 可向医生反馈：药后困倦/乏力出现 \(fatigueRelatedCount) 次，是否影响白天学习与生活？")
+            questions.append("- 可以问问医生：药后困倦/乏力出现了 \(fatigueRelatedCount) 次，有没有影响到白天的学习和生活？")
         }
 
         if sleepStats.sessionCount > 0 {
-            questions.append("- 可向医生确认：白天困倦和用药时间是否需要向医生确认？")
-            questions.append("- 可向医生确认：白天补觉较多是否与睡眠节律、药后反应或焦虑恢复有关？")
-            questions.append("- 可向医生确认：醒后仍困、头昏是否需要在复查时重点反馈？")
+            questions.append("- 可以问问医生：白天犯困和吃药的时间有没有关系？")
+            questions.append("- 可以问问医生：白天补觉比较多，是和睡眠节律、药后反应还是焦虑恢复有关？")
+            questions.append("- 可以问问医生：醒来还困、头昏，复诊时需要重点跟医生说吗？")
         }
 
         if episodeCount > 0 {
-            questions.append("- 可向医生反馈：近期焦虑/惊恐发作的频率、强度和触发因素，是否需要在复查时进一步评估？")
+            questions.append("- 可以问问医生：最近焦虑/惊恐发作的情况，复诊时需要进一步评估吗？")
         }
 
         if let topTrigger = topTriggers.first {
-            questions.append("- 可向医生确认：较常见触发因素「\(topTrigger.0)」是否需要补充更细的场景记录？")
+            questions.append("- 可以问问医生：「\(topTrigger.0)」这个触发因素，需不需要记录得更具体一点？")
         }
 
         if let topFriction = topFrictions.first {
-            questions.append("- 可向医生确认：启动困难中较常见的「\(topFriction.0)」是否和睡眠、精力或药后状态有关？")
+            questions.append("- 可以问问医生：「\(topFriction.0)」这个启动困难，和睡眠、精力或者药后状态有关系吗？")
         }
 
-        questions.append("- 可向医生确认：复查前如果出现明显不适，应该优先联系谁、如何描述记录？")
+        questions.append("- 可以问问医生：复诊前如果明显不舒服，应该先联系谁，怎么描述自己的情况？")
         return Array(questions.prefix(10))
     }
 
@@ -347,19 +347,19 @@ struct ReportGenerator {
             "- 平均醒后精力：\(formatNumber(stats.averageWakeEnergy))/10",
             "- 常见入睡前状态 Top 5：\(formatTop(stats.preSleepTop))",
             "- 常见醒后状态 Top 5：\(formatTop(stats.afterWakeTop))",
-            "- 睡眠记录用于观察状态和复查沟通，不构成医学判断。"
+            "- 睡眠记录只供观察和复诊沟通参考，不是医学判断。"
         ]
 
         if stats.sessionCount > 0 {
             if stats.daytimeSessionCount > 0 {
-                lines.append("- 记录显示，白天睡眠多出现在白天补觉、药后睡眠或焦虑后恢复等相关记录中。")
+                lines.append("- 白天睡眠主要是补觉、药后睡眠或焦虑后恢复。")
             }
             if stats.medicationSleepCount > 0 {
-                lines.append("- 药后睡眠记录出现 \(stats.medicationSleepCount) 次。")
+                lines.append("- 药后睡眠记录了 \(stats.medicationSleepCount) 次。")
             }
             let stillTiredCount = stats.afterWakeCounts["仍然困", default: 0] + stats.afterWakeCounts["头昏", default: 0]
             if stillTiredCount > 0 {
-                lines.append("- 醒后仍困/头昏等状态出现 \(stillTiredCount) 次，可在复查时向医生反馈。")
+                lines.append("- 醒来还觉得困或头昏的情况出现了 \(stillTiredCount) 次，复诊时可以告诉医生。")
             }
         }
 

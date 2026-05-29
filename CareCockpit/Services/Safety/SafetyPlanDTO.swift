@@ -55,7 +55,7 @@ struct SafetyPlanDTO: Codable, Equatable {
         let lines = [
             "# Care Cockpit 安全计划",
             "",
-            "这是一张用户自定义的应急信息卡，不是医疗诊断或治疗建议。紧急情况下请联系家人、医生或急救。",
+            "这是你自己填的应急信息卡，不是医疗诊断或治疗建议。紧急情况请联系家人、医生或急救。",
             "",
             "## 紧急联系人",
             "- 姓名：\(emergencyContactName.emptyFallback)",

@@ -14,7 +14,7 @@ struct SafetyPlanView: View {
     var body: some View {
         Form {
             Section {
-                Text("这是你自定义的应急信息卡，不是医疗建议。紧急情况下请联系家人、医生或急救。")
+                Text("这是你自己填的应急信息卡，不是医疗建议。紧急情况请联系家人、医生或急救。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -61,7 +61,7 @@ struct SafetyPlanView: View {
             } header: {
                 Text("分享")
             } footer: {
-                Text("分享前请确认接收方可信。安全计划可能包含联系人和就医相关信息。")
+                Text("分享之前，确认对方是可信的人。安全计划里可能有你的联系人和就医信息。")
             }
         }
         .navigationTitle("安全计划")

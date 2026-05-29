@@ -17,7 +17,7 @@ struct DailyCheckInListView: View {
             if checkIns.isEmpty {
                 EmptyStateView(
                     systemImage: "calendar.badge.plus",
-                    title: "还没有今日状态记录",
+                    title: "暂无每日状态记录",
                     message: "先记录一条睡眠、精力和焦虑状态。"
                 )
                 .listRowBackground(Color.clear)
@@ -38,7 +38,7 @@ struct DailyCheckInListView: View {
                 .onDelete(perform: delete)
             }
         }
-        .navigationTitle("今日状态记录")
+        .navigationTitle("每日状态")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {

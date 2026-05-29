@@ -40,7 +40,7 @@ struct SettingsView: View {
 
             Section {
                 SafetyBanner(
-                    text: "本 App 不提供诊断、处方、加减药建议。如出现呼吸困难、意识混乱、叫不醒、强烈自伤冲动等情况，请立即联系家人、医生或急救。",
+                    text: "\(AppConstants.medicalBoundaryNotice) \(AppConstants.urgentHelpNotice)",
                     style: .urgent
                 )
             } header: {
@@ -70,11 +70,11 @@ struct SettingsView: View {
             }
 
             Section {
-                Toggle("启动 App 时需要验证", isOn: Binding(
+                Toggle("打开应用时需要验证", isOn: Binding(
                     get: { isAppLockEnabled },
                     set: { updateAppLock($0) }
                 ))
-                Text("开启后，下次进入 App 会调用系统 Face ID、Touch ID 或设备密码验证。App 不保存任何生物识别信息。")
+                Text("开启后，下次打开会调用系统的 Face ID、Touch ID 或设备密码来验证。这里不会保存你的任何生物识别信息。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } header: {
@@ -87,7 +87,7 @@ struct SettingsView: View {
                 } label: {
                     Label("设置每日/每周/复查前提醒", systemImage: "bell.badge")
                 }
-                Text("提醒默认关闭；不会提醒服药，也不会根据评分给出医疗建议。")
+                Text("提醒默认是关着的，不会提醒你吃药，也不会根据分数给你医疗建议。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -149,12 +149,12 @@ struct SettingsView: View {
                 clearAllData()
             }
         } message: {
-            Text("这会删除所有记录，并清空紧急联系人和复查备注。此操作不能撤销。")
+            Text("这会删掉所有记录，还有紧急联系人和复查备注。删了就回不来了。")
         }
         .alert("无法启用启动验证", isPresented: $showingAppLockUnavailable) {
             Button("知道了", role: .cancel) {}
         } message: {
-            Text("当前设备未设置 Face ID、Touch ID 或设备密码。设置完成后可以再开启。")
+            Text("这台设备还没设置 Face ID、Touch ID 或密码。设置好了之后就能开启了。")
         }
     }
 

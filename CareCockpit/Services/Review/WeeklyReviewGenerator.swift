@@ -59,7 +59,7 @@ enum WeeklyReviewGenerator {
         var lines: [String] = []
         lines.append("# Care Cockpit 周回顾")
         lines.append("")
-        lines.append("这一页只用于自我观察和复查整理，不评价表现好坏，也不提供医疗或用药建议。")
+        lines.append("这一页只供你观察自己和整理复诊材料，不评价你好坏，也不给医疗或用药建议。")
         lines.append("")
         lines.append("## 本周概览")
         lines.append("- 本周记录天数：\(recordDays) 天")
@@ -78,7 +78,7 @@ enum WeeklyReviewGenerator {
         lines.append("- 哪些时间段更适合安排低压力任务？")
         lines.append("- 哪些求助或安抚方式对自己更稳定？")
         lines.append("")
-        lines.append("如出现明显不适或安全风险，请联系家人、医生或急救。")
+        lines.append("如果出现明显不舒服或安全风险，请联系家人、医生或急救。")
 
         return WeeklyReviewSummary(
             markdown: lines.joined(separator: "\n"),
@@ -105,24 +105,24 @@ enum WeeklyReviewGenerator {
     }
 
     private static func energyLowText(_ checkIn: DailyCheckIn?) -> String {
-        guard let checkIn else { return "暂无今日状态记录" }
+        guard let checkIn else { return "暂无每日状态记录" }
         return "\(formatDate(checkIn.date)) 精力 \(checkIn.energyScore)/10"
     }
 
     private static func sleepText(_ averageSleep: Double, count: Int) -> String {
         guard count > 0 else { return "暂无睡眠记录" }
-        return "已记录 \(count) 天，平均 \(formatNumber(averageSleep)) 小时"
+        return "记录了 \(count) 天，平均 \(formatNumber(averageSleep)) 小时"
     }
 
     private static func startupText(_ averageStartupDifficulty: Double, frictions: Int) -> String {
         guard frictions > 0 || averageStartupDifficulty > 0 else { return "暂无启动困难记录" }
-        return "启动困难平均 \(formatNumber(averageStartupDifficulty))/10，另有启动摩擦记录 \(frictions) 条"
+        return "启动困难平均 \(formatNumber(averageStartupDifficulty))/10，另外记录了 \(frictions) 条启动困难详情"
     }
 
     private static func observationText(topFrictionTypes: [(String, Int)], topTriggers: [(String, Int)]) -> String {
         let friction = formatTop(topFrictionTypes)
         let triggers = formatTop(topTriggers)
-        return "这一周的记录显示，启动困难较常与 \(friction) 一起出现；焦虑触发记录中较常见的是 \(triggers)。下周可以继续观察：当任务被拆小后，启动难度是否下降。"
+        return "这周记录里，启动困难经常和 \(friction) 一起出现；焦虑触发比较常见的是 \(triggers)。下周可以继续观察：任务拆小之后，启动难度有没有下降。"
     }
 
     private static func formatTop(_ values: [(String, Int)]) -> String {

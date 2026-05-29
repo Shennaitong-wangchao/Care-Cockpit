@@ -17,7 +17,7 @@ struct AnxietyEpisodeListView: View {
             if episodes.isEmpty {
                 EmptyStateView(
                     systemImage: "waveform.path.ecg",
-                    title: "还没有焦虑发作记录",
+                    title: "暂无焦虑发作记录",
                     message: "需要时点几下就好，不必解释完整。"
                 )
                 .listRowBackground(Color.clear)

@@ -17,7 +17,7 @@ struct SleepSessionListView: View {
             if sessions.isEmpty {
                 EmptyStateView(
                     systemImage: "moon.zzz",
-                    title: "还没有睡眠记录",
+                    title: "暂无睡眠记录",
                     message: "夜间睡眠、午睡、药后睡眠和补觉都可以记在这里。"
                 )
                 .listRowBackground(Color.clear)
@@ -29,7 +29,7 @@ struct SleepSessionListView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(session.startTime.formatted(date: .abbreviated, time: .shortened))
                                 .font(.headline)
-                            Text("\(session.sleepType) · \(durationText(session)) · 醒后精力 \(session.wakeEnergy)/10")
+                            Text("\(session.sleepType) · \(durationText(session)) · 醒来精力 \(session.wakeEnergy)/10")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -75,7 +75,7 @@ private struct SleepSessionDetailView: View {
     var body: some View {
         Form {
             Section {
-                Text("睡眠记录用于观察状态和复查沟通，不构成医学判断。")
+                Text("睡眠记录只供观察和复诊沟通参考，不是医学判断。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -91,8 +91,8 @@ private struct SleepSessionDetailView: View {
 
             Section("醒后状态") {
                 LabeledContent("睡眠质量", value: "\(session.sleepQuality)/10")
-                LabeledContent("醒后精力", value: "\(session.wakeEnergy)/10")
-                LabeledContent("醒后情绪", value: "\(session.wakeMood)/10")
+                LabeledContent("醒来精力", value: "\(session.wakeEnergy)/10")
+                LabeledContent("醒来情绪", value: "\(session.wakeMood)/10")
             }
 
             Section("关联") {
@@ -176,7 +176,7 @@ struct SleepSessionFormView: View {
     var body: some View {
         Form {
             Section {
-                Text("睡眠记录用于观察状态和复查沟通，不构成医学判断。")
+                Text("睡眠记录只供观察和复诊沟通参考，不是医学判断。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

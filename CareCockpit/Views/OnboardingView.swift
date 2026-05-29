@@ -10,20 +10,20 @@ struct OnboardingView: View {
             TabView {
                 OnboardingPage(
                     systemImage: "heart.text.square",
-                    title: "这是什么",
-                    message: "Care Cockpit 是一个个人状态记录工具，帮助你记录焦虑、睡眠、用药和学习启动困难，并整理复查包。"
+                    title: "用来做什么",
+                    message: "帮你记录每天的焦虑、睡眠、用药和状态起伏，复诊前一键整理成清晰的备忘，方便和医生沟通。"
                 )
 
                 OnboardingPage(
                     systemImage: "stethoscope",
-                    title: "这不是什么",
-                    message: "它不是医疗诊断工具，不替代医生，不提供用药调整建议。"
+                    title: "不能替代医生",
+                    message: "这里的记录只供你和医生参考，不能用来自己诊断病情或调整用药。"
                 )
 
                 OnboardingPage(
                     systemImage: "exclamationmark.shield",
-                    title: "安全底线",
-                    message: "如出现呼吸困难、意识混乱、叫不醒、胸痛明显、强烈自伤冲动等情况，请立即联系家人、医生或急救。"
+                    title: "紧急情况",
+                    message: "如果出现呼吸困难、意识混乱、叫不醒、胸痛明显、强烈自伤冲动等情况，请马上联系家人、医生或拨打急救电话。"
                 )
             }
             .tabViewStyle(.page)

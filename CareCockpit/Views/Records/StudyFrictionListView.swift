@@ -17,7 +17,7 @@ struct StudyFrictionListView: View {
             if logs.isEmpty {
                 EmptyStateView(
                     systemImage: "rectangle.and.pencil.and.ellipsis",
-                    title: "还没有启动摩擦记录",
+                    title: "暂无启动困难记录",
                     message: "卡住时，只记录一个最小下一步就够。"
                 )
                 .listRowBackground(Color.clear)

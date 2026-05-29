@@ -13,7 +13,7 @@ struct ImportPreviewView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("导入前请确认这是你信任的备份文件。\(AppConstants.backupPrivacyNotice)")
+                    Text("导入前确认一下，这个备份文件是你信任的。\(AppConstants.backupPrivacyNotice)")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -41,7 +41,7 @@ struct ImportPreviewView: View {
                     LabeledContent("包含示例数据", value: preflight.hasSampleData ? "是" : "否")
                     LabeledContent("可能重复", value: "\(preflight.totalPotentialDuplicates) 条")
                     if preflight.isUnsupportedVersion {
-                        Text("此备份版本当前不支持导入。")
+                        Text("这个备份版本暂不支持导入。")
                             .foregroundStyle(.red)
                     }
                 }
@@ -60,7 +60,7 @@ struct ImportPreviewView: View {
                         Label("替换导入", systemImage: "arrow.triangle.2.circlepath")
                     }
                 } footer: {
-                    Text("合并导入会保留现有数据，只加入备份中本机不存在的记录。替换导入会先完成预检，再清空当前本机记录并导入。")
+                    Text("合并导入会保留你现在的数据，只加上备份里没有的记录。替换导入会先清空现在的数据，再导入备份。")
                 }
             }
             .navigationTitle("导入预览")
@@ -78,7 +78,7 @@ struct ImportPreviewView: View {
                     dismiss()
                 }
             } message: {
-                Text("这会删除当前本机所有记录，再导入备份数据。此操作不能撤销。")
+                Text("这会删掉现在的所有记录，再导入备份。删了就回不来了。")
             }
         }
     }

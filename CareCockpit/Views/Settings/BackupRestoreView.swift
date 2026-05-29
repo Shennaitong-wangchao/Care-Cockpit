@@ -74,7 +74,7 @@ struct BackupRestoreView: View {
         )) {
             Button("知道了", role: .cancel) {}
         } message: {
-            Text(errorMessage ?? "请确认文件格式后再试。")
+            Text(errorMessage ?? "确认一下文件格式再试。")
         }
     }
 
@@ -91,9 +91,9 @@ struct BackupRestoreView: View {
                 reminderSettings: ReminderSettingsStore.load()
             )
             backupFileURL = try BackupExportService.writeBackupFile(backup)
-            statusMessage = "备份文件已生成，可以分享保存。"
+            statusMessage = "备份已经生成，可以分享了。"
         } catch {
-            errorMessage = "导出失败：\(error.localizedDescription)"
+            errorMessage = "导出失败了：\(error.localizedDescription)"
         }
     }
 
@@ -120,7 +120,7 @@ struct BackupRestoreView: View {
             }
             showingImportPreview = true
         } catch {
-            errorMessage = "导入失败：\(error.localizedDescription)"
+            errorMessage = "导入失败了：\(error.localizedDescription)"
         }
     }
 
@@ -140,7 +140,7 @@ struct BackupRestoreView: View {
                 saveSafetyPlan: { SafetyPlanStore.save($0) },
                 saveReminderSettings: { ReminderSettingsStore.save($0) }
             )
-            statusMessage = mode == .merge ? "合并导入完成。" : "替换导入完成。"
+            statusMessage = mode == .merge ? "合并导入完成了。" : "替换导入完成了。"
         } catch {
             errorMessage = "导入失败：\(error.localizedDescription)"
         }

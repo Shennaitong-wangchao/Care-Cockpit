@@ -10,7 +10,7 @@ struct MedicationLogListView: View {
         List {
             Section {
                 SafetyBanner(
-                    text: "本 App 只记录用药情况，不提供加药、减药、停药建议。请严格遵医嘱，用药调整请咨询医生。",
+                    text: "这里只记录用药情况，不能替你决定加药、减药或停药。用药调整一定要问医生。",
                     style: .medication
                 )
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
@@ -19,7 +19,7 @@ struct MedicationLogListView: View {
             if logs.isEmpty {
                 EmptyStateView(
                     systemImage: "pills",
-                    title: "还没有用药记录",
+                    title: "暂无用药记录",
                     message: "只记录事实，不在这里做调整决定。"
                 )
                 .listRowBackground(Color.clear)
@@ -77,7 +77,7 @@ private struct MedicationLogDetailView: View {
         Form {
             Section {
                 SafetyBanner(
-                    text: "本 App 只记录用药情况，不提供加药、减药、停药建议。请严格遵医嘱，用药调整请咨询医生。",
+                    text: "这里只记录用药情况，不能替你决定加药、减药或停药。用药调整一定要问医生。",
                     style: .medication
                 )
             }

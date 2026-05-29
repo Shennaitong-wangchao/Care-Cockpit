@@ -89,30 +89,30 @@ struct DashboardView: View {
     private func todaySummary(_ checkIn: DailyCheckIn) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
             DashboardCard(
-                title: "今日焦虑",
+                title: "焦虑",
                 value: "\(checkIn.anxietyScore)/10",
-                footnote: "只是一条状态记录。",
+                footnote: "一个数字，不代表全部的你。",
                 systemImage: "waveform.path.ecg",
                 tint: .orange
             )
             DashboardCard(
-                title: "今日精力",
+                title: "精力",
                 value: "\(checkIn.energyScore)/10",
-                footnote: "恢复也是进度的一部分。",
+                footnote: "累了就休息，恢复也是进度。",
                 systemImage: "battery.75percent",
                 tint: .green
             )
             DashboardCard(
-                title: "睡眠时长",
-                value: String(format: "%.1f h", checkIn.sleepHours),
-                footnote: "睡眠质量 \(checkIn.sleepQuality)/10",
+                title: "睡眠",
+                value: String(format: "%.1f 小时", checkIn.sleepHours),
+                footnote: "质量 \(checkIn.sleepQuality)/10",
                 systemImage: "moon.zzz",
                 tint: .blue
             )
             DashboardCard(
                 title: "启动困难",
                 value: "\(checkIn.startupDifficulty)/10",
-                footnote: "先拆到最小动作。",
+                footnote: "先从最小的一步开始。",
                 systemImage: "figure.walk.motion",
                 tint: .purple
             )
@@ -123,13 +123,13 @@ struct DashboardView: View {
     private func guidance(for checkIn: DailyCheckIn) -> some View {
         VStack(spacing: 10) {
             if checkIn.anxietyScore >= 7 {
-                SafetyBanner(text: "今天焦虑负载偏高，先降低任务难度。", style: .notice)
+                SafetyBanner(text: "今天焦虑比较高，先把任务难度降下来。", style: .notice)
             }
             if checkIn.energyScore <= 3 {
-                SafetyBanner(text: "今天精力偏低，优先恢复，不要用自责硬推。", style: .calm)
+                SafetyBanner(text: "今天精力不够，先照顾好自己，别硬撑。", style: .calm)
             }
             if checkIn.startupDifficulty >= 7 {
-                SafetyBanner(text: "启动困难不等于你差劲，先拆到最小动作。", style: .notice)
+                SafetyBanner(text: "启动困难不是你的错，先从最小的一步开始。", style: .notice)
             }
         }
     }
@@ -164,18 +164,18 @@ struct DashboardView: View {
             }
 
             if todaySleepSessions.isEmpty {
-                Text("今天还没有睡眠片段记录。夜间睡眠、午睡和补觉都可以记在这里。")
+                Text("今天还没有记录睡眠。晚上睡的、午睡、补觉都可以记。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
                 let totalMinutes = SleepSessionAggregator.totalMinutes(todaySleepSessions)
                 let daytimeMinutes = SleepSessionAggregator.daytimeMinutes(todaySleepSessions)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
-                    DashboardCard(title: "今日睡眠总时长", value: durationText(totalMinutes), footnote: "按醒来时间归入今天", systemImage: "clock", tint: .blue)
-                    DashboardCard(title: "今日白天睡眠", value: durationText(daytimeMinutes), footnote: "午睡、补觉和恢复性睡眠", systemImage: "sun.max", tint: .teal)
+                    DashboardCard(title: "今天睡了多久", value: durationText(totalMinutes), footnote: "按醒来时间算到今天", systemImage: "clock", tint: .blue)
+                    DashboardCard(title: "白天小睡", value: durationText(daytimeMinutes), footnote: "午睡、补觉和恢复性睡眠", systemImage: "sun.max", tint: .teal)
                 }
                 if let latest = SleepSessionAggregator.latest(todaySleepSessions) {
-                    Text("最近一次睡眠：\((latest.endTime ?? latest.startTime).formatted(date: .omitted, time: .shortened)) · \(latest.sleepType) · \(durationText(latest.effectiveDurationMinutes ?? 0)) · 醒后精力 \(latest.wakeEnergy)/10")
+                    Text("最近一次睡眠：\((latest.endTime ?? latest.startTime).formatted(date: .omitted, time: .shortened)) · \(latest.sleepType) · \(durationText(latest.effectiveDurationMinutes ?? 0)) · 醒来精力 \(latest.wakeEnergy)/10")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

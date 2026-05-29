@@ -155,11 +155,11 @@ struct ReminderSettingsView: View {
                 }
                 try await LocalNotificationManager.schedule(settings: settings)
                 await MainActor.run {
-                    permissionMessage = "本地提醒已更新。"
+                    permissionMessage = "提醒已更新。"
                 }
             } catch {
                 await MainActor.run {
-                    permissionMessage = "提醒更新失败，请稍后再试。"
+                    permissionMessage = "提醒更新失败了，稍后再试一次。"
                 }
             }
         }

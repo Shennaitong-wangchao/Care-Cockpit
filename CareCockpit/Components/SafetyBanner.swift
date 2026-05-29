@@ -57,7 +57,7 @@ struct SafetyBanner: View {
 
 #Preview {
     SafetyBanner(
-        text: "本 App 只记录用药情况，不提供加药、减药、停药建议。请严格遵医嘱，用药调整请咨询医生。",
+        text: "这里只记录用药情况，不能替你决定加药、减药或停药。用药调整一定要问医生。",
         style: .medication
     )
     .padding()

@@ -74,7 +74,7 @@ struct ReportView: View {
         )) {
             Button("知道了", role: .cancel) {}
         } message: {
-            Text(exportErrorMessage ?? "请稍后再试。")
+            Text(exportErrorMessage ?? "稍后再试一次。")
         }
     }
 
@@ -94,8 +94,8 @@ struct ReportView: View {
                         Toggle("隐藏具体药名", isOn: $redactionOptions.hidesMedicineName)
                         Toggle("隐藏剂量", isOn: $redactionOptions.hidesDose)
                         Toggle("隐藏详细备注", isOn: $redactionOptions.hidesDetailedNotes)
-                        Toggle("隐藏具体时间，仅显示日期", isOn: $redactionOptions.hidesExactTime)
-                        Text(redactionOptions.isRedacted ? "当前导出会隐藏部分敏感字段，本地原始数据不会改变。" : "医生复查通常更适合完整记录；是否脱敏由你决定。")
+                        Toggle("隐藏具体时间，只显示日期", isOn: $redactionOptions.hidesExactTime)
+                        Text(redactionOptions.isRedacted ? "导出时会隐藏部分敏感信息，你手机里的原始数据不会变。" : "医生复查时看完整记录更方便；脱不脱敏由你决定。")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -165,14 +165,14 @@ struct ReportView: View {
         let scopedCheckIns = checkIns.filter { $0.date >= start }
         let scopedFrictions = frictions.filter { $0.time >= start }
         let scopedSleepSessions = SleepSessionAggregator.sessions(in: selectedRange, from: sleepSessions)
-        return "本报告基于\(selectedRange.title)内的 \(scopedEpisodes.count) 条焦虑记录、\(scopedMedications.count) 条用药记录、\(scopedCheckIns.count) 条今日状态记录、\(scopedFrictions.count) 条启动困难记录、\(scopedSleepSessions.count) 条睡眠记录生成。"
+        return "这份报告根据\(selectedRange.title)内的 \(scopedEpisodes.count) 条焦虑记录、\(scopedMedications.count) 条用药记录、\(scopedCheckIns.count) 条每日状态、\(scopedFrictions.count) 条启动困难记录、\(scopedSleepSessions.count) 条睡眠记录生成。"
     }
 
     private func exportMarkdown() {
         do {
             markdownFileURL = try ReportFileExportService.writeMarkdownFile(markdown: markdown)
         } catch {
-            exportErrorMessage = "Markdown 文件生成失败：\(error.localizedDescription)"
+            exportErrorMessage = "Markdown 文件生成失败了：\(error.localizedDescription)"
         }
     }
 
@@ -180,7 +180,7 @@ struct ReportView: View {
         do {
             pdfFileURL = try ReportFileExportService.writePDFFile(markdown: markdown)
         } catch {
-            exportErrorMessage = "PDF 文件生成失败：\(error.localizedDescription)"
+            exportErrorMessage = "PDF 文件生成失败了：\(error.localizedDescription)"
         }
     }
 }

@@ -24,7 +24,7 @@ struct TrendsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("以下趋势仅基于你的个人记录，用于复查沟通和自我观察。记录不足时，趋势可能不稳定。")
+                Text("下面的趋势只根据你的个人记录生成，方便复诊时沟通和观察自己。如果记录不够多，趋势可能不太稳定。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
 

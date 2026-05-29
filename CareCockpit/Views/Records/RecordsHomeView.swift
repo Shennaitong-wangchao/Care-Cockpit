@@ -19,25 +19,25 @@ struct RecordsHomeView: View {
                 NavigationLink {
                     MedicationLogListView()
                 } label: {
-                    recordRow(title: "用药记录", subtitle: "只记录，不建议调整", icon: "pills")
+                    recordRow(title: "用药记录", subtitle: "只记录吃了什么，不替你做决定", icon: "pills")
                 }
 
                 NavigationLink {
                     DailyCheckInListView()
                 } label: {
-                    recordRow(title: "今日状态记录", subtitle: "焦虑、精力、启动困难和昨夜大致睡眠", icon: "calendar")
+                    recordRow(title: "每日状态", subtitle: "焦虑、精力、睡眠和启动困难", icon: "calendar")
                 }
 
                 NavigationLink {
                     SleepSessionListView()
                 } label: {
-                    recordRow(title: "睡眠记录", subtitle: "夜间睡眠、午睡、药后睡眠和白天补觉", icon: "moon.zzz")
+                    recordRow(title: "睡眠记录", subtitle: "夜间睡眠、午睡、药后和补觉", icon: "moon.zzz")
                 }
 
                 NavigationLink {
                     StudyFrictionListView()
                 } label: {
-                    recordRow(title: "学习启动摩擦记录", subtitle: "把卡住的地方拆小一点", icon: "rectangle.and.pencil.and.ellipsis")
+                    recordRow(title: "启动困难", subtitle: "卡住的时候，拆成最小的一步", icon: "rectangle.and.pencil.and.ellipsis")
                 }
             }
         }

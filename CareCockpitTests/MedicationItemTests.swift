@@ -14,28 +14,28 @@ final class MedicationItemTests: XCTestCase {
     func testApplyDoseAppendsHistoryWhenDoseChanges() throws {
         let container = try makeContainer()
         let context = container.mainContext
-        let item = MedicationItem(name: "劳拉西泮", currentDose: "0.5mg")
+        let item = MedicationItem(name: "劳拉西泮", currentDose: "1片")
         context.insert(item)
-        if let first = item.applyDose("0.5mg") { context.insert(first) }
+        if let first = item.applyDose("1片") { context.insert(first) }
 
         // 改成新用量应追加一条历史。
-        if let change = item.applyDose("0.25mg") { context.insert(change) }
+        if let change = item.applyDose("0.5片") { context.insert(change) }
         try context.save()
 
-        XCTAssertEqual(item.currentDose, "0.25mg")
-        XCTAssertEqual(item.sortedDoseHistory.map(\.dose), ["0.5mg", "0.25mg"])
+        XCTAssertEqual(item.currentDose, "0.5片")
+        XCTAssertEqual(item.sortedDoseHistory.map(\.dose), ["1片", "0.5片"])
     }
 
     @MainActor
     func testApplyDoseDoesNotDuplicateWhenUnchanged() throws {
         let container = try makeContainer()
         let context = container.mainContext
-        let item = MedicationItem(name: "舍曲林", currentDose: "50mg")
+        let item = MedicationItem(name: "舍曲林", currentDose: "1片")
         context.insert(item)
-        if let first = item.applyDose("50mg") { context.insert(first) }
+        if let first = item.applyDose("1片") { context.insert(first) }
 
         // 用量没变，不应追加新历史。
-        let change = item.applyDose("50mg")
+        let change = item.applyDose("1片")
         try context.save()
 
         XCTAssertNil(change)
@@ -49,21 +49,21 @@ final class MedicationItemTests: XCTestCase {
         let item = MedicationItem(name: "喹硫平")
         context.insert(item)
 
-        if let change = item.applyDose("  25mg  ") { context.insert(change) }
+        if let change = item.applyDose("  半片  ") { context.insert(change) }
         try context.save()
 
-        XCTAssertEqual(item.currentDose, "25mg")
-        XCTAssertEqual(item.sortedDoseHistory.first?.dose, "25mg")
+        XCTAssertEqual(item.currentDose, "半片")
+        XCTAssertEqual(item.sortedDoseHistory.first?.dose, "半片")
     }
 
     @MainActor
     func testArchivePreservesDoseHistory() throws {
         let container = try makeContainer()
         let context = container.mainContext
-        let item = MedicationItem(name: "丙戊酸镁", currentDose: "0.25g")
+        let item = MedicationItem(name: "丙戊酸镁", currentDose: "1片")
         context.insert(item)
-        if let first = item.applyDose("0.5g") { context.insert(first) }
-        if let second = item.applyDose("0.25g") { context.insert(second) }
+        if let first = item.applyDose("2片") { context.insert(first) }
+        if let second = item.applyDose("1片") { context.insert(second) }
         try context.save()
 
         // 归档不删历史。
@@ -71,17 +71,17 @@ final class MedicationItemTests: XCTestCase {
         try context.save()
 
         XCTAssertTrue(item.isArchived)
-        XCTAssertEqual(item.sortedDoseHistory.map(\.dose), ["0.5g", "0.25g"])
+        XCTAssertEqual(item.sortedDoseHistory.map(\.dose), ["2片", "1片"])
     }
 
     @MainActor
     func testDeletingItemCascadesDoseChanges() throws {
         let container = try makeContainer()
         let context = container.mainContext
-        let item = MedicationItem(name: "劳拉西泮", currentDose: "0.5mg")
+        let item = MedicationItem(name: "劳拉西泮", currentDose: "1片")
         context.insert(item)
-        if let first = item.applyDose("0.5mg") { context.insert(first) }
-        if let second = item.applyDose("0.25mg") { context.insert(second) }
+        if let first = item.applyDose("1片") { context.insert(first) }
+        if let second = item.applyDose("0.5片") { context.insert(second) }
         try context.save()
 
         context.delete(item)
@@ -92,8 +92,8 @@ final class MedicationItemTests: XCTestCase {
     }
 
     func testDoseValueParserExtractsNumbers() {
-        XCTAssertEqual(DoseValueParser.value(from: "0.5mg"), 0.5)
-        XCTAssertEqual(DoseValueParser.value(from: "25mg"), 25)
+        XCTAssertEqual(DoseValueParser.value(from: "0.5片"), 0.5)
+        XCTAssertEqual(DoseValueParser.value(from: "25片"), 25)
         XCTAssertEqual(DoseValueParser.value(from: "0.25g 每晚一次"), 0.25)
         XCTAssertEqual(DoseValueParser.value(from: "100"), 100)
     }

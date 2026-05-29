@@ -126,10 +126,10 @@ final class BackupServiceTests: XCTestCase {
     }
 
     func testBackupDTOSupportsMedicationItemsWithDoseHistory() throws {
-        let item = MedicationItem(name: "劳拉西泮", currentDose: "0.25mg")
+        let item = MedicationItem(name: "劳拉西泮", currentDose: "0.5片")
         item.doseChanges = [
-            DoseChange(dose: "0.5mg", changedAt: Date(timeIntervalSince1970: 1_700_000_000), item: item),
-            DoseChange(dose: "0.25mg", changedAt: Date(timeIntervalSince1970: 1_700_086_400), item: item)
+            DoseChange(dose: "1片", changedAt: Date(timeIntervalSince1970: 1_700_000_000), item: item),
+            DoseChange(dose: "0.5片", changedAt: Date(timeIntervalSince1970: 1_700_086_400), item: item)
         ]
         let backup = BackupExportService.makeBackup(
             checkIns: [],
@@ -148,9 +148,9 @@ final class BackupServiceTests: XCTestCase {
         XCTAssertEqual(decoded.totalRecordCount, 1)
         XCTAssertEqual(decoded.effectiveMetadata.recordCounts.medicationItems, 1)
         XCTAssertEqual(decoded.medicationItems.first?.name, "劳拉西泮")
-        XCTAssertEqual(decoded.medicationItems.first?.currentDose, "0.25mg")
+        XCTAssertEqual(decoded.medicationItems.first?.currentDose, "0.5片")
         // dose 历史按时间升序保留。
-        XCTAssertEqual(decoded.medicationItems.first?.doseChanges.map(\.dose), ["0.5mg", "0.25mg"])
+        XCTAssertEqual(decoded.medicationItems.first?.doseChanges.map(\.dose), ["1片", "0.5片"])
     }
 
     func testOldBackupWithoutMedicationItemsImportsAsEmptyArray() throws {
@@ -190,10 +190,10 @@ final class BackupServiceTests: XCTestCase {
         let container = try makeContainer()
         let context = container.mainContext
 
-        let item = MedicationItem(name: "舍曲林", currentDose: "50mg")
+        let item = MedicationItem(name: "舍曲林", currentDose: "1片")
         item.doseChanges = [
-            DoseChange(dose: "100mg", changedAt: Date(timeIntervalSince1970: 1_700_000_000), item: item),
-            DoseChange(dose: "50mg", changedAt: Date(timeIntervalSince1970: 1_700_086_400), item: item)
+            DoseChange(dose: "2片", changedAt: Date(timeIntervalSince1970: 1_700_000_000), item: item),
+            DoseChange(dose: "1片", changedAt: Date(timeIntervalSince1970: 1_700_086_400), item: item)
         ]
         let backup = BackupExportService.makeBackup(
             checkIns: [],
@@ -222,8 +222,8 @@ final class BackupServiceTests: XCTestCase {
 
         let restored = try context.fetch(FetchDescriptor<MedicationItem>())
         XCTAssertEqual(restored.count, 1)
-        XCTAssertEqual(restored.first?.currentDose, "50mg")
-        XCTAssertEqual(restored.first?.sortedDoseHistory.map(\.dose), ["100mg", "50mg"])
+        XCTAssertEqual(restored.first?.currentDose, "1片")
+        XCTAssertEqual(restored.first?.sortedDoseHistory.map(\.dose), ["2片", "1片"])
     }
 
     func testInvalidJSONImportFailsWithoutCrash() {

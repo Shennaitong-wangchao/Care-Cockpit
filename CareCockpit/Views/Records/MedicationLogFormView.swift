@@ -79,7 +79,7 @@ struct MedicationLogFormView: View {
                 }
                 TextField("药物名称", text: $medicineName)
                     .textInputAutocapitalization(.never)
-                TextField("剂量，例如 0.5mg 或 按医嘱", text: $doseText)
+                TextField("剂量，例如 1片 或 按医嘱", text: $doseText)
                 Picker("原因", selection: $reason) {
                     ForEach(reasonOptions, id: \.self) { option in
                         Text(option).tag(option)

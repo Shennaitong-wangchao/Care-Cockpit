@@ -309,7 +309,7 @@ struct MedicationItemFormView: View {
             Section("药物") {
                 TextField("药物名称，例如 劳拉西泮", text: $name)
                     .textInputAutocapitalization(.never)
-                TextField("当前用量，例如 0.5mg / 每晚一次", text: $currentDose)
+                TextField("当前用量，例如 1片 / 半片 / 0.5片", text: $currentDose)
                 if existingItem != nil {
                     Text("改了用量保存后，会自动记一条用量变化，方便回看减药过程。")
                         .font(.footnote)

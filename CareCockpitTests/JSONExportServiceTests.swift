@@ -8,6 +8,7 @@ final class JSONExportServiceTests: XCTestCase {
             episodes: [AnxietyEpisode(intensity: 7, symptoms: ["心慌"])],
             medications: [MedicationLog(medicineName: "按医嘱药物", doseText: "按医嘱")],
             frictions: [StudyFrictionLog(subject: "数学", plannedTask: "只做一道题")],
+            sleepSessions: [SleepSession(sleepType: "午睡")],
             settings: AppSettings(hasAcceptedDisclaimer: true)
         )
 
@@ -22,6 +23,7 @@ final class JSONExportServiceTests: XCTestCase {
         XCTAssertNotNil(dictionary["anxietyEpisodes"])
         XCTAssertNotNil(dictionary["medicationLogs"])
         XCTAssertNotNil(dictionary["studyFrictionLogs"])
+        XCTAssertNotNil(dictionary["sleepSessions"])
     }
 
     func testExportEmptyDataDoesNotCrash() throws {
@@ -38,4 +40,3 @@ final class JSONExportServiceTests: XCTestCase {
         XCTAssertNotNil(object)
     }
 }
-

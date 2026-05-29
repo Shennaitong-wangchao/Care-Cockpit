@@ -29,7 +29,7 @@ struct DailyCheckInListView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(checkIn.date.formatted(date: .abbreviated, time: .omitted))
                                 .font(.headline)
-                            Text("焦虑 \(checkIn.anxietyScore)/10 · 精力 \(checkIn.energyScore)/10 · 睡眠 \(checkIn.sleepHours, specifier: "%.1f")h")
+                            Text("焦虑 \(checkIn.anxietyScore)/10 · 精力 \(checkIn.energyScore)/10 · 昨夜大致睡眠 \(checkIn.sleepHours, specifier: "%.1f")h")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -83,9 +83,12 @@ private struct DailyCheckInDetailView: View {
                 LabeledContent("启动困难", value: "\(checkIn.startupDifficulty)/10")
             }
 
-            Section("睡眠与身体") {
-                LabeledContent("睡眠时长", value: String(format: "%.1f 小时", checkIn.sleepHours))
+            Section("昨夜大致睡眠与身体") {
+                LabeledContent("昨夜大致睡眠", value: String(format: "%.1f 小时", checkIn.sleepHours))
                 LabeledContent("睡眠质量", value: "\(checkIn.sleepQuality)/10")
+                Text("更详细的夜间睡眠、午睡和白天补觉，请在睡眠记录中填写。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 if let bodyStatus = checkIn.bodyStatus, !bodyStatus.isEmpty {
                     LabeledContent("身体状态", value: bodyStatus)
                 }

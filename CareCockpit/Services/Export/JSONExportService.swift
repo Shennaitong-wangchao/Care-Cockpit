@@ -6,6 +6,7 @@ enum JSONExportService {
         episodes: [AnxietyEpisode],
         medications: [MedicationLog],
         frictions: [StudyFrictionLog],
+        sleepSessions: [SleepSession] = [],
         settings: AppSettings?
     ) -> String {
         let payload = ExportPayload(
@@ -16,6 +17,7 @@ enum JSONExportService {
             anxietyEpisodes: episodes.map(AnxietyEpisodeDTO.init),
             medicationLogs: medications.map(MedicationLogDTO.init),
             studyFrictionLogs: frictions.map(StudyFrictionLogDTO.init),
+            sleepSessions: sleepSessions.map(SleepSessionDTO.init),
             settings: settings.map(AppSettingsDTO.init)
         )
 
@@ -41,6 +43,7 @@ private struct ExportPayload: Codable {
     let anxietyEpisodes: [AnxietyEpisodeDTO]
     let medicationLogs: [MedicationLogDTO]
     let studyFrictionLogs: [StudyFrictionLogDTO]
+    let sleepSessions: [SleepSessionDTO]
     let settings: AppSettingsDTO?
 }
 
@@ -153,6 +156,46 @@ private struct StudyFrictionLogDTO: Codable {
         minimumNextStep = model.minimumNextStep
         completedMinimumStep = model.completedMinimumStep
         note = model.note
+        createdAt = model.createdAt
+        updatedAt = model.updatedAt
+    }
+}
+
+private struct SleepSessionDTO: Codable {
+    let id: UUID
+    let startTime: Date
+    let endTime: Date?
+    let durationMinutes: Int?
+    let sleepType: String
+    let sleepQuality: Int
+    let wakeEnergy: Int
+    let wakeMood: Int
+    let preSleepState: [String]
+    let afterWakeState: [String]
+    let relatedMedication: Bool
+    let relatedAnxiety: Bool
+    let relatedIllness: Bool
+    let note: String
+    let isSampleData: Bool?
+    let createdAt: Date
+    let updatedAt: Date?
+
+    init(_ model: SleepSession) {
+        id = model.id
+        startTime = model.startTime
+        endTime = model.endTime
+        durationMinutes = model.effectiveDurationMinutes
+        sleepType = model.sleepType
+        sleepQuality = model.sleepQuality
+        wakeEnergy = model.wakeEnergy
+        wakeMood = model.wakeMood
+        preSleepState = model.preSleepState
+        afterWakeState = model.afterWakeState
+        relatedMedication = model.relatedMedication
+        relatedAnxiety = model.relatedAnxiety
+        relatedIllness = model.relatedIllness
+        note = model.note
+        isSampleData = model.isSampleData
         createdAt = model.createdAt
         updatedAt = model.updatedAt
     }

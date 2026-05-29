@@ -9,6 +9,7 @@ struct BackupRestoreView: View {
     @Query(sort: \AnxietyEpisode.startTime, order: .reverse) private var episodes: [AnxietyEpisode]
     @Query(sort: \MedicationLog.time, order: .reverse) private var medications: [MedicationLog]
     @Query(sort: \StudyFrictionLog.time, order: .reverse) private var frictions: [StudyFrictionLog]
+    @Query(sort: \SleepSession.startTime, order: .reverse) private var sleepSessions: [SleepSession]
 
     @State private var backupFileURL: URL?
     @State private var isImporting = false
@@ -84,6 +85,7 @@ struct BackupRestoreView: View {
                 episodes: episodes,
                 medications: medications,
                 frictions: frictions,
+                sleepSessions: sleepSessions,
                 settings: settings.first,
                 safetyPlan: SafetyPlanStore.load(),
                 reminderSettings: ReminderSettingsStore.load()
@@ -112,7 +114,8 @@ struct BackupRestoreView: View {
                     existingCheckIns: checkIns,
                     existingEpisodes: episodes,
                     existingMedications: medications,
-                    existingFrictions: frictions
+                    existingFrictions: frictions,
+                    existingSleepSessions: sleepSessions
                 )
             }
             showingImportPreview = true
@@ -131,6 +134,7 @@ struct BackupRestoreView: View {
                 existingEpisodes: episodes,
                 existingMedications: medications,
                 existingFrictions: frictions,
+                existingSleepSessions: sleepSessions,
                 existingSettings: settings,
                 allowAppLock: AppLockManager.canUseDeviceAuthentication(),
                 saveSafetyPlan: { SafetyPlanStore.save($0) },

@@ -7,6 +7,7 @@ struct ReportView: View {
     @Query(sort: \MedicationLog.time, order: .reverse) private var medications: [MedicationLog]
     @Query(sort: \DailyCheckIn.date, order: .reverse) private var checkIns: [DailyCheckIn]
     @Query(sort: \StudyFrictionLog.time, order: .reverse) private var frictions: [StudyFrictionLog]
+    @Query(sort: \SleepSession.startTime, order: .reverse) private var sleepSessions: [SleepSession]
 
     @State private var selectedRange: DateRange = .last14
     @State private var selectedMode: ReportMode = .report
@@ -22,6 +23,7 @@ struct ReportView: View {
             medications: medications,
             checkIns: checkIns,
             frictions: frictions,
+            sleepSessions: sleepSessions,
             range: selectedRange,
             redactionOptions: redactionOptions
         )
@@ -162,7 +164,8 @@ struct ReportView: View {
         let scopedMedications = medications.filter { $0.time >= start }
         let scopedCheckIns = checkIns.filter { $0.date >= start }
         let scopedFrictions = frictions.filter { $0.time >= start }
-        return "本报告基于\(selectedRange.title)内的 \(scopedEpisodes.count) 条焦虑记录、\(scopedMedications.count) 条用药记录、\(scopedCheckIns.count) 条今日状态记录、\(scopedFrictions.count) 条启动困难记录生成。"
+        let scopedSleepSessions = sleepSessions.filter { $0.startTime >= start }
+        return "本报告基于\(selectedRange.title)内的 \(scopedEpisodes.count) 条焦虑记录、\(scopedMedications.count) 条用药记录、\(scopedCheckIns.count) 条今日状态记录、\(scopedFrictions.count) 条启动困难记录、\(scopedSleepSessions.count) 条睡眠记录生成。"
     }
 
     private func exportMarkdown() {
@@ -205,5 +208,5 @@ private enum ReportMode: String, CaseIterable, Identifiable {
     NavigationStack {
         ReportView()
     }
-    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
+    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, SleepSession.self, AppSettings.self], inMemory: true)
 }

@@ -6,6 +6,7 @@ struct TrendsView: View {
     @Query(sort: \AnxietyEpisode.startTime, order: .reverse) private var episodes: [AnxietyEpisode]
     @Query(sort: \MedicationLog.time, order: .reverse) private var medications: [MedicationLog]
     @Query(sort: \StudyFrictionLog.time, order: .reverse) private var frictions: [StudyFrictionLog]
+    @Query(sort: \SleepSession.startTime, order: .reverse) private var sleepSessions: [SleepSession]
 
     let range: DateRange
 
@@ -15,6 +16,7 @@ struct TrendsView: View {
             episodes: episodes,
             medications: medications,
             frictions: frictions,
+            sleepSessions: sleepSessions,
             range: range
         )
     }
@@ -27,6 +29,7 @@ struct TrendsView: View {
                     .foregroundStyle(.secondary)
 
                 DailyScoreTrendChart(points: summary.dailyScores)
+                SleepTrendChart(points: summary.sleep)
                 AnxietyEpisodeTrendChart(points: summary.episodes)
                 MedicationTrendChart(points: summary.medications)
                 StudyFrictionTrendChart(points: summary.studyFrictions, topFrictionTypes: summary.topFrictionTypes)
@@ -67,4 +70,3 @@ struct TrendCard<Content: View>: View {
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
-

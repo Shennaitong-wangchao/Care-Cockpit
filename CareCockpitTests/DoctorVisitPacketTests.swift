@@ -21,7 +21,7 @@ final class DoctorVisitPacketTests: XCTestCase {
             frictions: [StudyFrictionLog(time: now, plannedTask: "数学", frictionTypes: ["任务太大"], minimumNextStep: "只打开书")]
         )
 
-        ["## 状态概览", "## 趋势摘要", "## 用药沟通表", "## 焦虑发作时间线", "## 学习启动摩擦摘要", "## 复查问题清单", "## 安全声明"].forEach {
+        ["## 状态概览", "## 睡眠与恢复", "## 趋势摘要", "## 用药沟通表", "## 焦虑发作时间线", "## 学习启动摩擦摘要", "## 复查问题清单", "## 安全声明"].forEach {
             XCTAssertTrue(markdown.contains($0))
         }
     }
@@ -55,9 +55,18 @@ final class DoctorVisitPacketTests: XCTestCase {
             frictions: [StudyFrictionLog(time: now, plannedTask: "整理错题")]
         )
 
-        XCTAssertTrue(markdown.contains("今日状态 1 条，焦虑/惊恐发作 2 条，用药 1 条，学习启动摩擦 1 条"))
+        XCTAssertTrue(markdown.contains("今日状态 1 条，焦虑/惊恐发作 2 条，用药 1 条，学习启动摩擦 1 条，睡眠记录 0 条"))
         XCTAssertTrue(markdown.contains("- 焦虑发作次数：2 次"))
         XCTAssertTrue(markdown.contains("- 用药次数：1 次"))
+    }
+
+    func testPacketSleepQuestionsUseConfirmWithDoctorLanguage() {
+        let markdown = packet(
+            sleepSessions: [SleepSession(startTime: now.addingTimeInterval(-3_600), endTime: now, sleepType: "白天补觉")]
+        )
+
+        XCTAssertTrue(markdown.contains("白天困倦和用药时间是否需要向医生确认"))
+        XCTAssertTrue(markdown.contains("可向医生确认"))
     }
 
     func testMedicationTableContainsCommunicationFields() {
@@ -106,6 +115,7 @@ final class DoctorVisitPacketTests: XCTestCase {
         medications: [MedicationLog] = [],
         checkIns: [DailyCheckIn] = [],
         frictions: [StudyFrictionLog] = [],
+        sleepSessions: [SleepSession] = [],
         redactionOptions: ExportRedactionOptions = .none
     ) -> String {
         ReportGenerator.generateMarkdown(
@@ -113,6 +123,7 @@ final class DoctorVisitPacketTests: XCTestCase {
             medications: medications,
             checkIns: checkIns,
             frictions: frictions,
+            sleepSessions: sleepSessions,
             range: .last7,
             now: now,
             redactionOptions: redactionOptions

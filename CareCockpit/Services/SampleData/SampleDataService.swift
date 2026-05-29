@@ -92,6 +92,57 @@ enum SampleDataService {
             note: "\(marker) 示例启动困难记录。"
         ))
 
+        modelContext.insert(SleepSession(
+            startTime: day1.addingTimeInterval(23 * 3_600),
+            endTime: day0.addingTimeInterval(7 * 3_600),
+            sleepType: "夜间睡眠",
+            sleepQuality: 6,
+            wakeEnergy: 5,
+            wakeMood: 6,
+            preSleepState: ["困倦"],
+            afterWakeState: ["清醒"],
+            note: "\(marker) 示例夜间睡眠记录。",
+            isSampleData: true
+        ))
+        modelContext.insert(SleepSession(
+            startTime: day0.addingTimeInterval(13 * 3_600),
+            endTime: day0.addingTimeInterval(13 * 3_600 + 40 * 60),
+            sleepType: "午睡",
+            sleepQuality: 6,
+            wakeEnergy: 6,
+            wakeMood: 5,
+            preSleepState: ["学习后疲劳"],
+            afterWakeState: ["清醒"],
+            note: "\(marker) 示例午睡记录。",
+            isSampleData: true
+        ))
+        modelContext.insert(SleepSession(
+            startTime: day1.addingTimeInterval(23 * 3_600),
+            endTime: day1.addingTimeInterval(24 * 3_600 + 90 * 60),
+            sleepType: "药后睡眠",
+            sleepQuality: 5,
+            wakeEnergy: 4,
+            wakeMood: 5,
+            preSleepState: ["药后困"],
+            afterWakeState: ["仍然困"],
+            relatedMedication: true,
+            note: "\(marker) 示例药后睡眠记录，仅用于演示。",
+            isSampleData: true
+        ))
+        modelContext.insert(SleepSession(
+            startTime: day2.addingTimeInterval(22 * 3_600),
+            endTime: day2.addingTimeInterval(23 * 3_600 + 20 * 60),
+            sleepType: "焦虑后恢复",
+            sleepQuality: 4,
+            wakeEnergy: 3,
+            wakeMood: 4,
+            preSleepState: ["焦虑"],
+            afterWakeState: ["焦虑下降", "头昏"],
+            relatedAnxiety: true,
+            note: "\(marker) 示例焦虑后恢复性睡眠记录。",
+            isSampleData: true
+        ))
+
         try? modelContext.save()
     }
 
@@ -100,12 +151,14 @@ enum SampleDataService {
         checkIns: [DailyCheckIn],
         episodes: [AnxietyEpisode],
         medications: [MedicationLog],
-        frictions: [StudyFrictionLog]
+        frictions: [StudyFrictionLog],
+        sleepSessions: [SleepSession] = []
     ) {
         checkIns.filter(isSample).forEach(modelContext.delete)
         episodes.filter(isSample).forEach(modelContext.delete)
         medications.filter(isSample).forEach(modelContext.delete)
         frictions.filter(isSample).forEach(modelContext.delete)
+        sleepSessions.filter(isSample).forEach(modelContext.delete)
         try? modelContext.save()
     }
 
@@ -123,5 +176,9 @@ enum SampleDataService {
 
     private static func isSample(_ friction: StudyFrictionLog) -> Bool {
         friction.note.contains(marker)
+    }
+
+    private static func isSample(_ sleepSession: SleepSession) -> Bool {
+        sleepSession.isSampleData == true || sleepSession.note.contains(marker)
     }
 }

@@ -57,10 +57,72 @@ final class BackupServiceTests: XCTestCase {
             deviceName: nil
         )
 
-        XCTAssertEqual(backup.backupVersion, 2)
-        XCTAssertEqual(backup.effectiveMetadata.backupVersion, 2)
+        XCTAssertEqual(backup.backupVersion, 3)
+        XCTAssertEqual(backup.effectiveMetadata.backupVersion, 3)
         XCTAssertEqual(backup.effectiveMetadata.schemaVersion, AppConstants.schemaVersion)
         XCTAssertEqual(backup.effectiveMetadata.recordCounts.dailyCheckIns, 1)
+    }
+
+    func testBackupDTOSupportsSleepSessions() throws {
+        let session = SleepSession(
+            startTime: Date(timeIntervalSince1970: 1_700_000_000),
+            endTime: Date(timeIntervalSince1970: 1_700_003_600),
+            sleepType: "午睡"
+        )
+        let backup = BackupExportService.makeBackup(
+            checkIns: [],
+            episodes: [],
+            medications: [],
+            frictions: [],
+            sleepSessions: [session],
+            settings: nil,
+            appBuildVersion: "test",
+            deviceName: nil
+        )
+
+        let decoded = try BackupImportService.decodeBackup(from: BackupExportService.encode(backup))
+
+        XCTAssertEqual(decoded.sleepSessions.count, 1)
+        XCTAssertEqual(decoded.totalRecordCount, 1)
+        XCTAssertEqual(decoded.effectiveMetadata.recordCounts.sleepSessions, 1)
+    }
+
+    func testOldBackupWithoutSleepSessionsImportsAsEmptyArray() throws {
+        let json = """
+        {
+          "appName": "Care Cockpit",
+          "backupVersion": 2,
+          "exportedAt": "2023-11-14T22:13:20Z",
+          "schemaVersion": 1,
+          "recordCounts": {
+            "dailyCheckIns": 1,
+            "anxietyEpisodes": 0,
+            "medicationLogs": 0,
+            "studyFrictionLogs": 0
+          },
+          "dailyCheckIns": [{
+            "id": "11111111-1111-1111-1111-111111111111",
+            "date": "2023-11-14T22:13:20Z",
+            "moodScore": 5,
+            "anxietyScore": 5,
+            "energyScore": 5,
+            "sleepHours": 7,
+            "sleepQuality": 5,
+            "startupDifficulty": 5,
+            "note": "旧备份",
+            "createdAt": "2023-11-14T22:13:20Z"
+          }],
+          "anxietyEpisodes": [],
+          "medicationLogs": [],
+          "studyFrictionLogs": []
+        }
+        """
+
+        let decoded = try BackupImportService.decodeBackup(from: Data(json.utf8))
+
+        XCTAssertEqual(decoded.dailyCheckIns.count, 1)
+        XCTAssertEqual(decoded.sleepSessions.count, 0)
+        XCTAssertEqual(decoded.effectiveMetadata.recordCounts.sleepSessions, 0)
     }
 
     func testInvalidJSONImportFailsWithoutCrash() {
@@ -125,6 +187,7 @@ final class BackupServiceTests: XCTestCase {
             episodes: [],
             medications: [],
             frictions: [],
+            sleepSessions: [SleepSession(startTime: existing.date, endTime: existing.date.addingTimeInterval(3_600), note: "\(SampleDataService.marker) 示例")],
             settings: AppSettings(hasAcceptedDisclaimer: true),
             appBuildVersion: "test",
             deviceName: nil
@@ -133,6 +196,7 @@ final class BackupServiceTests: XCTestCase {
         let preflight = BackupImportService.preflight(backup, existingCheckIns: [existing])
 
         XCTAssertEqual(preflight.recordCounts.dailyCheckIns, 1)
+        XCTAssertEqual(preflight.recordCounts.sleepSessions, 1)
         XCTAssertTrue(preflight.hasSettings)
         XCTAssertTrue(preflight.hasSampleData)
         XCTAssertEqual(preflight.duplicateDailyCheckIns, 1)
@@ -214,6 +278,7 @@ final class BackupServiceTests: XCTestCase {
             AnxietyEpisode.self,
             MedicationLog.self,
             StudyFrictionLog.self,
+            SleepSession.self,
             AppSettings.self
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)

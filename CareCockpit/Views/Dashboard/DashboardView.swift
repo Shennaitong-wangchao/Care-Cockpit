@@ -3,6 +3,7 @@ import SwiftUI
 
 struct DashboardView: View {
     @Query(sort: \DailyCheckIn.date, order: .reverse) private var checkIns: [DailyCheckIn]
+    @Query(sort: \SleepSession.startTime, order: .reverse) private var sleepSessions: [SleepSession]
     let openReport: () -> Void
 
     @State private var activeSheet: DashboardSheet?
@@ -29,6 +30,8 @@ struct DashboardView: View {
                     )
                 }
 
+                sleepCard
+
                 Button {
                     activeSheet = .checkIn
                 } label: {
@@ -48,6 +51,9 @@ struct DashboardView: View {
                         }
                         quickButton("记录用药", icon: "pills") {
                             activeSheet = .medication
+                        }
+                        quickButton("记录睡眠", icon: "moon.zzz") {
+                            activeSheet = .sleep
                         }
                         quickButton("记录启动困难", icon: "rectangle.and.pencil.and.ellipsis") {
                             activeSheet = .friction
@@ -71,6 +77,8 @@ struct DashboardView: View {
                     AnxietyEpisodeFormView()
                 case .medication:
                     MedicationLogFormView()
+                case .sleep:
+                    SleepSessionFormView()
                 case .friction:
                     StudyFrictionFormView()
                 }
@@ -136,12 +144,65 @@ struct DashboardView: View {
         }
         .buttonStyle(.bordered)
     }
+
+    private var todaySleepSessions: [SleepSession] {
+        let calendar = Calendar.current
+        let now = Date()
+        return sleepSessions.filter { calendar.isDateInToday($0.startTime) && $0.startTime <= now }
+    }
+
+    private var sleepCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("睡眠", systemImage: "moon.zzz")
+                    .font(.headline)
+                Spacer()
+                Button {
+                    activeSheet = .sleep
+                } label: {
+                    Label("记录睡眠", systemImage: "plus")
+                }
+                .buttonStyle(.bordered)
+            }
+
+            if todaySleepSessions.isEmpty {
+                Text("今天还没有睡眠片段记录。夜间睡眠、午睡和补觉都可以记在这里。")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            } else {
+                let totalMinutes = todaySleepSessions.compactMap(\.effectiveDurationMinutes).reduce(0, +)
+                let daytimeMinutes = todaySleepSessions
+                    .filter { SleepSessionOptions.isDaytimeSleepType($0.sleepType) }
+                    .compactMap(\.effectiveDurationMinutes)
+                    .reduce(0, +)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                    DashboardCard(title: "今日睡眠总时长", value: durationText(totalMinutes), footnote: "统计今天 0:00 到现在", systemImage: "clock", tint: .blue)
+                    DashboardCard(title: "今日白天睡眠", value: durationText(daytimeMinutes), footnote: "午睡、补觉和恢复性睡眠", systemImage: "sun.max", tint: .teal)
+                }
+                if let latest = todaySleepSessions.sorted(by: { ($0.endTime ?? $0.startTime) > ($1.endTime ?? $1.startTime) }).first {
+                    Text("最近一次睡眠：\((latest.endTime ?? latest.startTime).formatted(date: .omitted, time: .shortened)) · \(latest.sleepType) · \(durationText(latest.effectiveDurationMinutes ?? 0)) · 醒后精力 \(latest.wakeEnergy)/10")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private func durationText(_ minutes: Int) -> String {
+        if minutes <= 0 { return "0分" }
+        return "\(minutes / 60)h \(minutes % 60)m"
+    }
 }
 
 private enum DashboardSheet: Identifiable {
     case checkIn
     case episode
     case medication
+    case sleep
     case friction
 
     var id: String {
@@ -152,6 +213,8 @@ private enum DashboardSheet: Identifiable {
             return "episode"
         case .medication:
             return "medication"
+        case .sleep:
+            return "sleep"
         case .friction:
             return "friction"
         }
@@ -162,5 +225,5 @@ private enum DashboardSheet: Identifiable {
     NavigationStack {
         DashboardView {}
     }
-    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
+    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, SleepSession.self, AppSettings.self], inMemory: true)
 }

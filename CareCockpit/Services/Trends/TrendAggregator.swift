@@ -29,11 +29,22 @@ struct StudyFrictionTrendPoint: Identifiable, Equatable {
     let count: Int
 }
 
+struct SleepTrendPoint: Identifiable, Equatable {
+    var id: Date { date }
+    let date: Date
+    let totalSleepHours: Double
+    let daytimeSleepHours: Double
+    let sessionCount: Int
+    let averageSleepQuality: Double
+    let averageWakeEnergy: Double
+}
+
 struct TrendSummary {
     let dailyScores: [DailyTrendPoint]
     let episodes: [EpisodeTrendPoint]
     let medications: [MedicationTrendPoint]
     let studyFrictions: [StudyFrictionTrendPoint]
+    let sleep: [SleepTrendPoint]
     let topFrictionTypes: [(String, Int)]
 }
 
@@ -43,6 +54,7 @@ enum TrendAggregator {
         episodes: [AnxietyEpisode],
         medications: [MedicationLog],
         frictions: [StudyFrictionLog],
+        sleepSessions: [SleepSession] = [],
         range: DateRange,
         now: Date = Date(),
         calendar: Calendar = .current
@@ -54,16 +66,18 @@ enum TrendAggregator {
         let episodesByDay = Dictionary(grouping: episodes) { calendar.startOfDay(for: $0.startTime) }
         let medicationsByDay = Dictionary(grouping: medications) { calendar.startOfDay(for: $0.time) }
         let frictionsByDay = Dictionary(grouping: frictions) { calendar.startOfDay(for: $0.time) }
+        let sleepByDay = Dictionary(grouping: sleepSessions) { calendar.startOfDay(for: $0.startTime) }
 
         let dailyScores = days.map { day -> DailyTrendPoint in
             let records = (checkInsByDay[day] ?? []).sorted { $0.updatedAt > $1.updatedAt }
             let latest = records.first
+            let daySleep = sleepByDay[day] ?? []
             return DailyTrendPoint(
                 date: day,
                 anxietyScore: latest.map { Double($0.anxietyScore) },
                 energyScore: latest.map { Double($0.energyScore) },
                 startupDifficulty: latest.map { Double($0.startupDifficulty) },
-                sleepHours: latest?.sleepHours
+                sleepHours: daySleep.isEmpty ? latest?.sleepHours : Double(daySleep.compactMap(\.effectiveDurationMinutes).reduce(0, +)) / 60
             )
         }
 
@@ -89,6 +103,23 @@ enum TrendAggregator {
             StudyFrictionTrendPoint(date: day, count: frictionsByDay[day]?.count ?? 0)
         }
 
+        let sleepPoints = days.map { day -> SleepTrendPoint in
+            let records = sleepByDay[day] ?? []
+            let totalMinutes = records.compactMap(\.effectiveDurationMinutes).reduce(0, +)
+            let daytimeMinutes = records
+                .filter { SleepSessionOptions.isDaytimeSleepType($0.sleepType) }
+                .compactMap(\.effectiveDurationMinutes)
+                .reduce(0, +)
+            return SleepTrendPoint(
+                date: day,
+                totalSleepHours: Double(totalMinutes) / 60,
+                daytimeSleepHours: Double(daytimeMinutes) / 60,
+                sessionCount: records.count,
+                averageSleepQuality: average(records.map(\.sleepQuality)),
+                averageWakeEnergy: average(records.map(\.wakeEnergy))
+            )
+        }
+
         let scopedFrictionTags = frictions
             .filter { daySet.contains(calendar.startOfDay(for: $0.time)) }
             .flatMap(\.frictionTypes)
@@ -98,6 +129,7 @@ enum TrendAggregator {
             episodes: episodePoints,
             medications: medicationPoints,
             studyFrictions: frictionPoints,
+            sleep: sleepPoints,
             topFrictionTypes: topThree(scopedFrictionTags)
         )
     }
@@ -131,4 +163,3 @@ enum TrendAggregator {
         return Double(values.reduce(0, +)) / Double(values.count)
     }
 }
-

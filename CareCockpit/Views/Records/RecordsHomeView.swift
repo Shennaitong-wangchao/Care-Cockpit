@@ -25,7 +25,13 @@ struct RecordsHomeView: View {
                 NavigationLink {
                     DailyCheckInListView()
                 } label: {
-                    recordRow(title: "睡眠与今日状态记录", subtitle: "睡眠、精力、焦虑和启动困难", icon: "calendar")
+                    recordRow(title: "今日状态记录", subtitle: "焦虑、精力、启动困难和昨夜大致睡眠", icon: "calendar")
+                }
+
+                NavigationLink {
+                    SleepSessionListView()
+                } label: {
+                    recordRow(title: "睡眠记录", subtitle: "夜间睡眠、午睡、药后睡眠和白天补觉", icon: "moon.zzz")
                 }
 
                 NavigationLink {

@@ -58,11 +58,14 @@ struct DailyCheckInFormView: View {
                 ScorePickerView("启动困难", score: $startupDifficulty, caption: "0 很容易开始，10 很难开始")
             }
 
-            Section("睡眠") {
+            Section("昨夜大致睡眠") {
                 Stepper(value: $sleepHours, in: 0...24, step: 0.5) {
-                    Text("睡眠时长 \(sleepHours, specifier: "%.1f") 小时")
+                    Text("昨夜大致睡眠 \(sleepHours, specifier: "%.1f") 小时")
                 }
                 ScorePickerView("睡眠质量", score: $sleepQuality, caption: "0 很差，10 很好")
+                Text("更详细的夜间睡眠、午睡和白天补觉，请在睡眠记录中填写。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
 
             Section("身体状态") {
@@ -170,5 +173,5 @@ struct DailyCheckInFormView: View {
     NavigationStack {
         DailyCheckInFormView()
     }
-    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
+    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, SleepSession.self, AppSettings.self], inMemory: true)
 }

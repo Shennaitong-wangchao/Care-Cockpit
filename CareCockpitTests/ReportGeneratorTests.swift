@@ -101,6 +101,59 @@ final class ReportGeneratorTests: XCTestCase {
         XCTAssertTrue(markdown.contains("- 高频启动摩擦 Top 5：任务太大（1 次）"))
     }
 
+    func testReportContainsSleepRecoverySection() {
+        let markdown = ReportGenerator.generateMarkdown(
+            episodes: [],
+            medications: [],
+            checkIns: [],
+            frictions: [],
+            sleepSessions: [
+                SleepSession(
+                    startTime: now.addingTimeInterval(-3_600),
+                    endTime: now,
+                    sleepType: "药后睡眠",
+                    sleepQuality: 6,
+                    wakeEnergy: 4,
+                    preSleepState: ["药后困"],
+                    afterWakeState: ["仍然困"],
+                    relatedMedication: true
+                )
+            ],
+            range: .last7,
+            now: now
+        )
+
+        XCTAssertTrue(markdown.contains("## 睡眠与恢复"))
+        XCTAssertTrue(markdown.contains("- 睡眠记录数量：1 条"))
+        XCTAssertTrue(markdown.contains("- 药后睡眠次数：1 次"))
+        XCTAssertTrue(markdown.contains("醒后仍困/头昏等状态出现 1 次"))
+    }
+
+    func testSleepSummaryDoesNotContainForbiddenMedicalPhrases() {
+        let markdown = ReportGenerator.generateMarkdown(
+            episodes: [],
+            medications: [],
+            checkIns: [],
+            frictions: [],
+            sleepSessions: [
+                SleepSession(
+                    startTime: now.addingTimeInterval(-3_600),
+                    endTime: now,
+                    sleepType: "焦虑后恢复",
+                    afterWakeState: ["头昏"],
+                    relatedAnxiety: true
+                )
+            ],
+            range: .last7,
+            now: now
+        )
+
+        ["睡眠障碍", "建议服药", "病情加重", "病情好转", "建议停药", "应该调整药物"].forEach {
+            XCTAssertFalse(markdown.contains($0))
+        }
+        XCTAssertEqual(SafetyTextPolicy.forbiddenMatches(in: markdown), [])
+    }
+
     func testTopThreeCountsAndSortsByFrequency() {
         let result = ReportGenerator.topThree(["学习", "家庭", "学习", "睡眠不足", "家庭", "家庭", ""])
 

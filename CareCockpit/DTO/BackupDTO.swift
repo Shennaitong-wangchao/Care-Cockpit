@@ -5,9 +5,41 @@ struct BackupRecordCounts: Codable, Equatable {
     var anxietyEpisodes: Int
     var medicationLogs: Int
     var studyFrictionLogs: Int
+    var sleepSessions: Int
 
     var total: Int {
-        dailyCheckIns + anxietyEpisodes + medicationLogs + studyFrictionLogs
+        dailyCheckIns + anxietyEpisodes + medicationLogs + studyFrictionLogs + sleepSessions
+    }
+
+    init(
+        dailyCheckIns: Int,
+        anxietyEpisodes: Int,
+        medicationLogs: Int,
+        studyFrictionLogs: Int,
+        sleepSessions: Int = 0
+    ) {
+        self.dailyCheckIns = dailyCheckIns
+        self.anxietyEpisodes = anxietyEpisodes
+        self.medicationLogs = medicationLogs
+        self.studyFrictionLogs = studyFrictionLogs
+        self.sleepSessions = sleepSessions
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case dailyCheckIns
+        case anxietyEpisodes
+        case medicationLogs
+        case studyFrictionLogs
+        case sleepSessions
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        dailyCheckIns = try container.decode(Int.self, forKey: .dailyCheckIns)
+        anxietyEpisodes = try container.decode(Int.self, forKey: .anxietyEpisodes)
+        medicationLogs = try container.decode(Int.self, forKey: .medicationLogs)
+        studyFrictionLogs = try container.decode(Int.self, forKey: .studyFrictionLogs)
+        sleepSessions = try container.decodeIfPresent(Int.self, forKey: .sleepSessions) ?? 0
     }
 }
 
@@ -38,9 +70,30 @@ struct CareCockpitBackupDTO: Codable {
     var anxietyEpisodes: [AnxietyEpisodeBackupDTO]
     var medicationLogs: [MedicationLogBackupDTO]
     var studyFrictionLogs: [StudyFrictionLogBackupDTO]
+    var sleepSessions: [SleepSessionBackupDTO]
     var appSettings: AppSettingsBackupDTO?
     var safetyPlan: SafetyPlanDTO?
     var reminderSettings: ReminderSettingsDTO?
+
+    private enum CodingKeys: String, CodingKey {
+        case appName
+        case backupVersion
+        case exportedAt
+        case appBuildVersion
+        case schemaVersion
+        case deviceName
+        case recordCounts
+        case checksum
+        case metadata
+        case dailyCheckIns
+        case anxietyEpisodes
+        case medicationLogs
+        case studyFrictionLogs
+        case sleepSessions
+        case appSettings
+        case safetyPlan
+        case reminderSettings
+    }
 
     init(
         appName: String = AppConstants.appName,
@@ -54,6 +107,7 @@ struct CareCockpitBackupDTO: Codable {
         anxietyEpisodes: [AnxietyEpisodeBackupDTO],
         medicationLogs: [MedicationLogBackupDTO],
         studyFrictionLogs: [StudyFrictionLogBackupDTO],
+        sleepSessions: [SleepSessionBackupDTO] = [],
         appSettings: AppSettingsBackupDTO?,
         safetyPlan: SafetyPlanDTO? = nil,
         reminderSettings: ReminderSettingsDTO? = nil
@@ -69,13 +123,15 @@ struct CareCockpitBackupDTO: Codable {
             dailyCheckIns: dailyCheckIns.count,
             anxietyEpisodes: anxietyEpisodes.count,
             medicationLogs: medicationLogs.count,
-            studyFrictionLogs: studyFrictionLogs.count
+            studyFrictionLogs: studyFrictionLogs.count,
+            sleepSessions: sleepSessions.count
         )
         self.recordCounts = counts
         self.dailyCheckIns = dailyCheckIns
         self.anxietyEpisodes = anxietyEpisodes
         self.medicationLogs = medicationLogs
         self.studyFrictionLogs = studyFrictionLogs
+        self.sleepSessions = sleepSessions
         self.appSettings = appSettings
         self.safetyPlan = safetyPlan
         self.reminderSettings = reminderSettings
@@ -92,7 +148,7 @@ struct CareCockpitBackupDTO: Codable {
     }
 
     var totalRecordCount: Int {
-        dailyCheckIns.count + anxietyEpisodes.count + medicationLogs.count + studyFrictionLogs.count
+        dailyCheckIns.count + anxietyEpisodes.count + medicationLogs.count + studyFrictionLogs.count + sleepSessions.count
     }
 
     var effectiveMetadata: BackupMetadata {
@@ -107,7 +163,8 @@ struct CareCockpitBackupDTO: Codable {
                 dailyCheckIns: dailyCheckIns.count,
                 anxietyEpisodes: anxietyEpisodes.count,
                 medicationLogs: medicationLogs.count,
-                studyFrictionLogs: studyFrictionLogs.count
+                studyFrictionLogs: studyFrictionLogs.count,
+                sleepSessions: sleepSessions.count
             ),
             checksum: checksum
         )
@@ -115,6 +172,27 @@ struct CareCockpitBackupDTO: Codable {
 
     var hasImportableSettings: Bool {
         appSettings != nil || safetyPlan != nil || reminderSettings != nil
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        appName = try container.decode(String.self, forKey: .appName)
+        backupVersion = try container.decode(Int.self, forKey: .backupVersion)
+        exportedAt = try container.decode(Date.self, forKey: .exportedAt)
+        appBuildVersion = try container.decodeIfPresent(String.self, forKey: .appBuildVersion)
+        schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion)
+        deviceName = try container.decodeIfPresent(String.self, forKey: .deviceName)
+        recordCounts = try container.decodeIfPresent(BackupRecordCounts.self, forKey: .recordCounts)
+        checksum = try container.decodeIfPresent(String.self, forKey: .checksum)
+        metadata = try container.decodeIfPresent(BackupMetadata.self, forKey: .metadata)
+        dailyCheckIns = try container.decode([DailyCheckInBackupDTO].self, forKey: .dailyCheckIns)
+        anxietyEpisodes = try container.decode([AnxietyEpisodeBackupDTO].self, forKey: .anxietyEpisodes)
+        medicationLogs = try container.decode([MedicationLogBackupDTO].self, forKey: .medicationLogs)
+        studyFrictionLogs = try container.decode([StudyFrictionLogBackupDTO].self, forKey: .studyFrictionLogs)
+        sleepSessions = try container.decodeIfPresent([SleepSessionBackupDTO].self, forKey: .sleepSessions) ?? []
+        appSettings = try container.decodeIfPresent(AppSettingsBackupDTO.self, forKey: .appSettings)
+        safetyPlan = try container.decodeIfPresent(SafetyPlanDTO.self, forKey: .safetyPlan)
+        reminderSettings = try container.decodeIfPresent(ReminderSettingsDTO.self, forKey: .reminderSettings)
     }
 }
 
@@ -227,6 +305,46 @@ struct StudyFrictionLogBackupDTO: Codable, Identifiable {
         minimumNextStep = model.minimumNextStep
         completedMinimumStep = model.completedMinimumStep
         note = model.note
+        createdAt = model.createdAt
+        updatedAt = model.updatedAt
+    }
+}
+
+struct SleepSessionBackupDTO: Codable, Identifiable {
+    var id: UUID
+    var startTime: Date
+    var endTime: Date?
+    var durationMinutes: Int?
+    var sleepType: String
+    var sleepQuality: Int
+    var wakeEnergy: Int
+    var wakeMood: Int
+    var preSleepState: [String]
+    var afterWakeState: [String]
+    var relatedMedication: Bool
+    var relatedAnxiety: Bool
+    var relatedIllness: Bool
+    var note: String
+    var isSampleData: Bool?
+    var createdAt: Date
+    var updatedAt: Date?
+
+    init(_ model: SleepSession) {
+        id = model.id
+        startTime = model.startTime
+        endTime = model.endTime
+        durationMinutes = model.effectiveDurationMinutes
+        sleepType = model.sleepType
+        sleepQuality = model.sleepQuality
+        wakeEnergy = model.wakeEnergy
+        wakeMood = model.wakeMood
+        preSleepState = model.preSleepState
+        afterWakeState = model.afterWakeState
+        relatedMedication = model.relatedMedication
+        relatedAnxiety = model.relatedAnxiety
+        relatedIllness = model.relatedIllness
+        note = model.note
+        isSampleData = model.isSampleData
         createdAt = model.createdAt
         updatedAt = model.updatedAt
     }

@@ -7,6 +7,7 @@ enum BackupExportService {
         episodes: [AnxietyEpisode],
         medications: [MedicationLog],
         frictions: [StudyFrictionLog],
+        sleepSessions: [SleepSession] = [],
         settings: AppSettings?,
         safetyPlan: SafetyPlanDTO? = nil,
         reminderSettings: ReminderSettingsDTO? = nil,
@@ -23,6 +24,7 @@ enum BackupExportService {
             anxietyEpisodes: episodes.map(AnxietyEpisodeBackupDTO.init),
             medicationLogs: medications.map(MedicationLogBackupDTO.init),
             studyFrictionLogs: frictions.map(StudyFrictionLogBackupDTO.init),
+            sleepSessions: sleepSessions.map(SleepSessionBackupDTO.init),
             appSettings: settings.map(AppSettingsBackupDTO.init),
             safetyPlan: safetyPlan,
             reminderSettings: reminderSettings

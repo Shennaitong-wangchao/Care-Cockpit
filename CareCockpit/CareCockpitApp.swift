@@ -9,6 +9,7 @@ struct CareCockpitApp: App {
             AnxietyEpisode.self,
             MedicationLog.self,
             StudyFrictionLog.self,
+            SleepSession.self,
             AppSettings.self
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
@@ -27,4 +28,3 @@ struct CareCockpitApp: App {
         .modelContainer(sharedModelContainer)
     }
 }
-

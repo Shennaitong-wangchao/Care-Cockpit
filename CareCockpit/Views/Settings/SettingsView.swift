@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Query(sort: \AnxietyEpisode.startTime, order: .reverse) private var episodes: [AnxietyEpisode]
     @Query(sort: \MedicationLog.time, order: .reverse) private var medications: [MedicationLog]
     @Query(sort: \StudyFrictionLog.time, order: .reverse) private var frictions: [StudyFrictionLog]
+    @Query(sort: \SleepSession.startTime, order: .reverse) private var sleepSessions: [SleepSession]
 
     @State private var emergencyContactName = ""
     @State private var emergencyContactPhone = ""
@@ -22,6 +23,7 @@ struct SettingsView: View {
             episodes: episodes,
             medications: medications,
             frictions: frictions,
+            sleepSessions: sleepSessions,
             settings: settings.first
         )
     }
@@ -99,7 +101,8 @@ struct SettingsView: View {
                         checkIns: checkIns,
                         episodes: episodes,
                         medications: medications,
-                        frictions: frictions
+                        frictions: frictions,
+                        sleepSessions: sleepSessions
                     )
                     SampleDataService.insertSampleData(modelContext: modelContext)
                 } label: {
@@ -112,7 +115,8 @@ struct SettingsView: View {
                         checkIns: checkIns,
                         episodes: episodes,
                         medications: medications,
-                        frictions: frictions
+                        frictions: frictions,
+                        sleepSessions: sleepSessions
                     )
                 } label: {
                     Label("清除示例数据", systemImage: "trash.circle")
@@ -188,6 +192,7 @@ struct SettingsView: View {
         episodes.forEach(modelContext.delete)
         medications.forEach(modelContext.delete)
         frictions.forEach(modelContext.delete)
+        sleepSessions.forEach(modelContext.delete)
 
         let current = ensureSettings()
         current.emergencyContactName = nil
@@ -226,5 +231,5 @@ private extension String {
     NavigationStack {
         SettingsView()
     }
-    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, AppSettings.self], inMemory: true)
+    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, SleepSession.self, AppSettings.self], inMemory: true)
 }

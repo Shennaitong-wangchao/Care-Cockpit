@@ -77,6 +77,67 @@ final class TrendAggregatorTests: XCTestCase {
         XCTAssertEqual(point?.maxIntensity, 9)
     }
 
+    func testSleepTrendAggregatesDailyTotalSleepHours() {
+        let day = calendar.startOfDay(for: now)
+        let sessions = [
+            SleepSession(startTime: day.addingTimeInterval(1 * 3_600), endTime: day.addingTimeInterval(3 * 3_600)),
+            SleepSession(startTime: day.addingTimeInterval(22 * 3_600), endTime: day.addingTimeInterval(24 * 3_600))
+        ]
+
+        let summary = TrendAggregator.aggregate(
+            checkIns: [],
+            episodes: [],
+            medications: [],
+            frictions: [],
+            sleepSessions: sessions,
+            range: .last7,
+            now: now,
+            calendar: calendar
+        )
+
+        let point = summary.sleep.first { calendar.isDate($0.date, inSameDayAs: day) }
+        XCTAssertEqual(point?.totalSleepHours, 4)
+        XCTAssertEqual(point?.sessionCount, 2)
+    }
+
+    func testSleepTrendAggregatesDaytimeSleepHours() {
+        let day = calendar.startOfDay(for: now)
+        let sessions = [
+            SleepSession(startTime: day.addingTimeInterval(13 * 3_600), endTime: day.addingTimeInterval(14 * 3_600), sleepType: "午睡"),
+            SleepSession(startTime: day.addingTimeInterval(23 * 3_600), endTime: day.addingTimeInterval(24 * 3_600), sleepType: "夜间睡眠")
+        ]
+
+        let summary = TrendAggregator.aggregate(
+            checkIns: [],
+            episodes: [],
+            medications: [],
+            frictions: [],
+            sleepSessions: sessions,
+            range: .last7,
+            now: now,
+            calendar: calendar
+        )
+
+        let point = summary.sleep.first { calendar.isDate($0.date, inSameDayAs: day) }
+        XCTAssertEqual(point?.daytimeSleepHours, 1)
+    }
+
+    func testDailySleepFallsBackToDailyCheckInWhenNoSleepSession() {
+        let day = calendar.startOfDay(for: now)
+        let summary = TrendAggregator.aggregate(
+            checkIns: [DailyCheckIn(date: day, sleepHours: 6.5)],
+            episodes: [],
+            medications: [],
+            frictions: [],
+            range: .last7,
+            now: now,
+            calendar: calendar
+        )
+
+        let point = summary.dailyScores.first { calendar.isDate($0.date, inSameDayAs: day) }
+        XCTAssertEqual(point?.sleepHours, 6.5)
+    }
+
     func testTopThreeCountsAndSorts() {
         let result = TrendAggregator.topThree(["任务太大", "身体困", "任务太大", "手机分心", "身体困", "任务太大", ""])
 

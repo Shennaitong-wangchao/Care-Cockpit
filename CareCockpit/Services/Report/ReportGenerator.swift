@@ -6,6 +6,7 @@ struct ReportGenerator {
         medications: [MedicationLog],
         checkIns: [DailyCheckIn],
         frictions: [StudyFrictionLog],
+        sleepSessions: [SleepSession] = [],
         range: DateRange,
         now: Date = Date(),
         calendar: Calendar = .current,
@@ -16,6 +17,7 @@ struct ReportGenerator {
             medications: medications,
             checkIns: checkIns,
             frictions: frictions,
+            sleepSessions: sleepSessions,
             range: range,
             now: now,
             calendar: calendar,
@@ -28,6 +30,7 @@ struct ReportGenerator {
         medications: [MedicationLog],
         checkIns: [DailyCheckIn],
         frictions: [StudyFrictionLog],
+        sleepSessions: [SleepSession] = [],
         range: DateRange,
         now: Date = Date(),
         calendar: Calendar = .current,
@@ -38,6 +41,7 @@ struct ReportGenerator {
         let scopedMedications = medications.filter { $0.time >= start && $0.time <= now }
         let scopedCheckIns = checkIns.filter { $0.date >= start && $0.date <= now }
         let scopedFrictions = frictions.filter { $0.time >= start && $0.time <= now }
+        let scopedSleepSessions = sleepSessions.filter { $0.startTime >= start && $0.startTime <= now }
 
         let episodeCount = scopedEpisodes.count
         let maxIntensity = scopedEpisodes.map(\.intensity).max() ?? 0
@@ -52,7 +56,8 @@ struct ReportGenerator {
             return sideEffects.contains("困倦") || sideEffects.contains("乏力")
         }.count
 
-        let averageSleep = average(scopedCheckIns.map(\.sleepHours))
+        let sleepStats = sleepSummary(sleepSessions: scopedSleepSessions, checkIns: scopedCheckIns, rangeDays: range.days)
+        let averageSleep = sleepStats.averageDailyTotalHours
         let averageEnergy = average(scopedCheckIns.map(\.energyScore))
         let averageStartupDifficulty = average(scopedCheckIns.map(\.startupDifficulty))
         let topFrictions = topItems(scopedFrictions.flatMap(\.frictionTypes), limit: 5)
@@ -64,7 +69,7 @@ struct ReportGenerator {
         lines.append("## 数据范围")
         lines.append("- 时间范围：\(range.title)（\(formatDate(start)) - \(formatDate(now))）")
         lines.append("- 生成时间：\(formatDateTime(now, redactionOptions: redactionOptions))")
-        lines.append("- 数据来源记录数量：今日状态 \(scopedCheckIns.count) 条，焦虑/惊恐发作 \(episodeCount) 条，用药 \(medicationCount) 条，学习启动摩擦 \(scopedFrictions.count) 条")
+        lines.append("- 数据来源记录数量：今日状态 \(scopedCheckIns.count) 条，焦虑/惊恐发作 \(episodeCount) 条，用药 \(medicationCount) 条，学习启动摩擦 \(scopedFrictions.count) 条，睡眠记录 \(scopedSleepSessions.count) 条")
         lines.append("- 安全声明：\(AppConstants.medicalBoundaryNotice)")
         lines.append("- 隐私声明：\(AppConstants.privacyNote)")
         lines.append("- 脱敏状态：\(redactionOptions.isRedacted ? "已按用户选择隐藏部分敏感字段" : "未脱敏")")
@@ -83,6 +88,9 @@ struct ReportGenerator {
         lines.append("- 高频症状 Top 5：\(formatTop(topSymptoms))")
         lines.append("- 高频启动摩擦 Top 5：\(formatTop(topFrictions))")
         lines.append("")
+        lines.append("## 睡眠与恢复")
+        lines.append(contentsOf: sleepRecoverySection(stats: sleepStats, redactionOptions: redactionOptions))
+        lines.append("")
         lines.append("## 趋势摘要")
         lines.append(contentsOf: trendSummary(
             episodes: scopedEpisodes,
@@ -92,6 +100,7 @@ struct ReportGenerator {
             fatigueRelatedCount: fatigueRelatedCount,
             topTriggers: topTriggers,
             topFrictions: topFrictions,
+            sleepStats: sleepStats,
             calendar: calendar
         ))
         lines.append("")
@@ -120,7 +129,8 @@ struct ReportGenerator {
             medicationCount: medicationCount,
             fatigueRelatedCount: fatigueRelatedCount,
             topTriggers: topTriggers,
-            topFrictions: topFrictions
+            topFrictions: topFrictions,
+            sleepStats: sleepStats
         ))
         lines.append("")
         lines.append("## 安全声明")
@@ -161,6 +171,7 @@ struct ReportGenerator {
         fatigueRelatedCount: Int,
         topTriggers: [(String, Int)],
         topFrictions: [(String, Int)],
+        sleepStats: SleepReportSummary,
         calendar: Calendar
     ) -> [String] {
         var lines: [String] = []
@@ -179,6 +190,20 @@ struct ReportGenerator {
 
         if !checkIns.isEmpty {
             lines.append("- 已记录 \(checkIns.count) 条睡眠与精力状态，可作为复查沟通材料。")
+        }
+
+        if sleepStats.sessionCount > 0 {
+            lines.append("- 记录显示，睡眠片段共 \(sleepStats.sessionCount) 条，白天睡眠 \(sleepStats.daytimeSessionCount) 次。")
+            if sleepStats.medicationSleepCount > 0 {
+                lines.append("- 药后睡眠记录出现 \(sleepStats.medicationSleepCount) 次。")
+            }
+            if sleepStats.anxietyRecoveryCount > 0 {
+                lines.append("- 焦虑后恢复睡眠记录出现 \(sleepStats.anxietyRecoveryCount) 次。")
+            }
+            let stillTiredCount = sleepStats.afterWakeCounts["仍然困", default: 0] + sleepStats.afterWakeCounts["头昏", default: 0]
+            if stillTiredCount > 0 {
+                lines.append("- 醒后仍困/头昏等状态出现 \(stillTiredCount) 次，可在复查时向医生反馈。")
+            }
         }
 
         if medications.isEmpty {
@@ -233,7 +258,8 @@ struct ReportGenerator {
         medicationCount: Int,
         fatigueRelatedCount: Int,
         topTriggers: [(String, Int)],
-        topFrictions: [(String, Int)]
+        topFrictions: [(String, Int)],
+        sleepStats: SleepReportSummary
     ) -> [String] {
         var questions: [String] = [
             "- 可向医生确认：下一阶段复查前，哪些记录指标最值得继续保留？",
@@ -248,6 +274,12 @@ struct ReportGenerator {
 
         if fatigueRelatedCount > 0 {
             questions.append("- 可向医生反馈：药后困倦/乏力出现 \(fatigueRelatedCount) 次，是否影响白天学习与生活？")
+        }
+
+        if sleepStats.sessionCount > 0 {
+            questions.append("- 可向医生确认：白天困倦和用药时间是否需要向医生确认？")
+            questions.append("- 可向医生确认：白天补觉较多是否与睡眠节律、药后反应或焦虑恢复有关？")
+            questions.append("- 可向医生确认：醒后仍困、头昏是否需要在复查时重点反馈？")
         }
 
         if episodeCount > 0 {
@@ -266,6 +298,74 @@ struct ReportGenerator {
         return Array(questions.prefix(10))
     }
 
+    private struct SleepReportSummary {
+        var sessionCount: Int
+        var averageDailyTotalHours: Double
+        var averageDailyDaytimeHours: Double
+        var daytimeSessionCount: Int
+        var medicationSleepCount: Int
+        var anxietyRecoveryCount: Int
+        var averageSleepQuality: Double
+        var averageWakeEnergy: Double
+        var preSleepTop: [(String, Int)]
+        var afterWakeTop: [(String, Int)]
+        var afterWakeCounts: [String: Int]
+    }
+
+    private static func sleepSummary(sleepSessions: [SleepSession], checkIns: [DailyCheckIn], rangeDays: Int) -> SleepReportSummary {
+        let totalMinutes = sleepSessions.compactMap(\.effectiveDurationMinutes).reduce(0, +)
+        let daytimeSessions = sleepSessions.filter { SleepSessionOptions.isDaytimeSleepType($0.sleepType) }
+        let daytimeMinutes = daytimeSessions.compactMap(\.effectiveDurationMinutes).reduce(0, +)
+        let fallbackAverage = sleepSessions.isEmpty ? average(checkIns.map(\.sleepHours)) : 0
+        let divisor = Double(max(rangeDays, 1))
+        let afterWakeCounts = countItems(sleepSessions.flatMap(\.afterWakeState))
+
+        return SleepReportSummary(
+            sessionCount: sleepSessions.count,
+            averageDailyTotalHours: sleepSessions.isEmpty ? fallbackAverage : Double(totalMinutes) / 60 / divisor,
+            averageDailyDaytimeHours: Double(daytimeMinutes) / 60 / divisor,
+            daytimeSessionCount: daytimeSessions.count,
+            medicationSleepCount: sleepSessions.filter { $0.sleepType == "药后睡眠" || $0.relatedMedication }.count,
+            anxietyRecoveryCount: sleepSessions.filter { $0.sleepType == "焦虑后恢复" || $0.relatedAnxiety }.count,
+            averageSleepQuality: average(sleepSessions.map(\.sleepQuality)),
+            averageWakeEnergy: average(sleepSessions.map(\.wakeEnergy)),
+            preSleepTop: topItems(sleepSessions.flatMap(\.preSleepState), limit: 5),
+            afterWakeTop: topItems(sleepSessions.flatMap(\.afterWakeState), limit: 5),
+            afterWakeCounts: afterWakeCounts
+        )
+    }
+
+    private static func sleepRecoverySection(stats: SleepReportSummary, redactionOptions: ExportRedactionOptions) -> [String] {
+        var lines: [String] = [
+            "- 睡眠记录数量：\(stats.sessionCount) 条",
+            "- 平均每日睡眠总时长：\(formatNumber(stats.averageDailyTotalHours)) 小时",
+            "- 平均每日白天睡眠时长：\(formatNumber(stats.averageDailyDaytimeHours)) 小时",
+            "- 白天睡眠次数：\(stats.daytimeSessionCount) 次",
+            "- 药后睡眠次数：\(stats.medicationSleepCount) 次",
+            "- 焦虑后恢复睡眠次数：\(stats.anxietyRecoveryCount) 次",
+            "- 平均睡眠质量：\(formatNumber(stats.averageSleepQuality))/10",
+            "- 平均醒后精力：\(formatNumber(stats.averageWakeEnergy))/10",
+            "- 常见入睡前状态 Top 5：\(formatTop(stats.preSleepTop))",
+            "- 常见醒后状态 Top 5：\(formatTop(stats.afterWakeTop))",
+            "- 睡眠记录用于观察状态和复查沟通，不构成医学判断。"
+        ]
+
+        if stats.sessionCount > 0 {
+            if stats.daytimeSessionCount > 0 {
+                lines.append("- 记录显示，白天睡眠多出现在白天补觉、药后睡眠或焦虑后恢复等相关记录中。")
+            }
+            if stats.medicationSleepCount > 0 {
+                lines.append("- 药后睡眠记录出现 \(stats.medicationSleepCount) 次。")
+            }
+            let stillTiredCount = stats.afterWakeCounts["仍然困", default: 0] + stats.afterWakeCounts["头昏", default: 0]
+            if stillTiredCount > 0 {
+                lines.append("- 醒后仍困/头昏等状态出现 \(stillTiredCount) 次，可在复查时向医生反馈。")
+            }
+        }
+
+        return lines
+    }
+
     private static func completionRatio(_ frictions: [StudyFrictionLog]) -> String {
         guard !frictions.isEmpty else { return "暂无记录" }
         let completed = frictions.filter(\.completedMinimumStep).count
@@ -280,6 +380,14 @@ struct ReportGenerator {
     private static func average(_ values: [Double]) -> Double {
         guard !values.isEmpty else { return 0 }
         return values.reduce(0, +) / Double(values.count)
+    }
+
+    private static func countItems(_ values: [String]) -> [String: Int] {
+        values.reduce(into: [String: Int]()) { result, value in
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return }
+            result[trimmed, default: 0] += 1
+        }
     }
 
     private static func formatTop(_ values: [(String, Int)]) -> String {

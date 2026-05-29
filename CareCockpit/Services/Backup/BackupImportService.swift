@@ -39,9 +39,10 @@ struct BackupImportPreflight: Equatable {
     var duplicateAnxietyEpisodes: Int
     var duplicateMedicationLogs: Int
     var duplicateStudyFrictionLogs: Int
+    var duplicateSleepSessions: Int
 
     var totalPotentialDuplicates: Int {
-        duplicateDailyCheckIns + duplicateAnxietyEpisodes + duplicateMedicationLogs + duplicateStudyFrictionLogs
+        duplicateDailyCheckIns + duplicateAnxietyEpisodes + duplicateMedicationLogs + duplicateStudyFrictionLogs + duplicateSleepSessions
     }
 }
 
@@ -71,7 +72,8 @@ enum BackupImportService {
         guard hasUniqueIDs(backup.dailyCheckIns.map(\.id)),
               hasUniqueIDs(backup.anxietyEpisodes.map(\.id)),
               hasUniqueIDs(backup.medicationLogs.map(\.id)),
-              hasUniqueIDs(backup.studyFrictionLogs.map(\.id)) else {
+              hasUniqueIDs(backup.studyFrictionLogs.map(\.id)),
+              hasUniqueIDs(backup.sleepSessions.map(\.id)) else {
             throw BackupImportError.duplicateRecordIDs
         }
         guard backup.totalRecordCount > 0 || backup.hasImportableSettings else {
@@ -84,7 +86,8 @@ enum BackupImportService {
         existingCheckIns: [DailyCheckIn] = [],
         existingEpisodes: [AnxietyEpisode] = [],
         existingMedications: [MedicationLog] = [],
-        existingFrictions: [StudyFrictionLog] = []
+        existingFrictions: [StudyFrictionLog] = [],
+        existingSleepSessions: [SleepSession] = []
     ) -> BackupImportPreflight {
         let metadata = backup.effectiveMetadata
         return BackupImportPreflight(
@@ -96,7 +99,8 @@ enum BackupImportService {
             duplicateDailyCheckIns: backup.dailyCheckIns.filter { containsDuplicate($0, in: existingCheckIns) }.count,
             duplicateAnxietyEpisodes: backup.anxietyEpisodes.filter { containsDuplicate($0, in: existingEpisodes) }.count,
             duplicateMedicationLogs: backup.medicationLogs.filter { containsDuplicate($0, in: existingMedications) }.count,
-            duplicateStudyFrictionLogs: backup.studyFrictionLogs.filter { containsDuplicate($0, in: existingFrictions) }.count
+            duplicateStudyFrictionLogs: backup.studyFrictionLogs.filter { containsDuplicate($0, in: existingFrictions) }.count,
+            duplicateSleepSessions: backup.sleepSessions.filter { containsDuplicate($0, in: existingSleepSessions) }.count
         )
     }
 
@@ -109,6 +113,7 @@ enum BackupImportService {
         existingEpisodes: [AnxietyEpisode],
         existingMedications: [MedicationLog],
         existingFrictions: [StudyFrictionLog],
+        existingSleepSessions: [SleepSession] = [],
         existingSettings: [AppSettings],
         allowAppLock: Bool,
         saveSafetyPlan: ((SafetyPlanDTO) -> Void)? = nil,
@@ -121,16 +126,19 @@ enum BackupImportService {
             existingEpisodes.forEach(modelContext.delete)
             existingMedications.forEach(modelContext.delete)
             existingFrictions.forEach(modelContext.delete)
+            existingSleepSessions.forEach(modelContext.delete)
         }
 
         let checkInIDs = mode == .merge ? Set(existingCheckIns.map(\.id)) : []
         let episodeIDs = mode == .merge ? Set(existingEpisodes.map(\.id)) : []
         let medicationIDs = mode == .merge ? Set(existingMedications.map(\.id)) : []
         let frictionIDs = mode == .merge ? Set(existingFrictions.map(\.id)) : []
+        let sleepIDs = mode == .merge ? Set(existingSleepSessions.map(\.id)) : []
         let checkInKeys = mode == .merge ? Set(existingCheckIns.map { DailyCheckInDedupKey($0) }) : []
         let episodeKeys = mode == .merge ? Set(existingEpisodes.map { AnxietyEpisodeDedupKey($0) }) : []
         let medicationKeys = mode == .merge ? Set(existingMedications.map { MedicationLogDedupKey($0) }) : []
         let frictionKeys = mode == .merge ? Set(existingFrictions.map { StudyFrictionLogDedupKey($0) }) : []
+        let sleepKeys = mode == .merge ? Set(existingSleepSessions.map { SleepSessionDedupKey($0) }) : []
 
         for item in backup.dailyCheckIns where !checkInIDs.contains(item.id) && !checkInKeys.contains(DailyCheckInDedupKey(item)) {
             modelContext.insert(item.model)
@@ -142,6 +150,9 @@ enum BackupImportService {
             modelContext.insert(item.model)
         }
         for item in backup.studyFrictionLogs where !frictionIDs.contains(item.id) && !frictionKeys.contains(StudyFrictionLogDedupKey(item)) {
+            modelContext.insert(item.model)
+        }
+        for item in backup.sleepSessions where !sleepIDs.contains(item.id) && !sleepKeys.contains(SleepSessionDedupKey(item)) {
             modelContext.insert(item.model)
         }
 
@@ -182,6 +193,7 @@ enum BackupImportService {
         || backup.anxietyEpisodes.contains { $0.note.contains(marker) }
         || backup.medicationLogs.contains { $0.note.contains(marker) }
         || backup.studyFrictionLogs.contains { $0.note.contains(marker) }
+        || backup.sleepSessions.contains { ($0.isSampleData == true) || $0.note.contains(marker) }
     }
 }
 
@@ -200,6 +212,30 @@ private extension DailyCheckInBackupDTO {
             note: note,
             createdAt: createdAt,
             updatedAt: updatedAt ?? createdAt
+        )
+    }
+}
+
+private extension SleepSessionBackupDTO {
+    var model: SleepSession {
+        SleepSession(
+            id: id,
+            startTime: startTime,
+            endTime: endTime,
+            durationMinutes: durationMinutes,
+            sleepType: sleepType,
+            sleepQuality: sleepQuality,
+            wakeEnergy: wakeEnergy,
+            wakeMood: wakeMood,
+            preSleepState: preSleepState,
+            afterWakeState: afterWakeState,
+            relatedMedication: relatedMedication,
+            relatedAnxiety: relatedAnxiety,
+            relatedIllness: relatedIllness,
+            note: note,
+            isSampleData: isSampleData,
+            createdAt: createdAt,
+            updatedAt: updatedAt
         )
     }
 }
@@ -231,6 +267,13 @@ private extension BackupImportService {
         guard !idSet.contains(item.id) else { return true }
         let keys = Set(existing.map { StudyFrictionLogDedupKey($0) })
         return keys.contains(StudyFrictionLogDedupKey(item))
+    }
+
+    static func containsDuplicate(_ item: SleepSessionBackupDTO, in existing: [SleepSession]) -> Bool {
+        let idSet = Set(existing.map(\.id))
+        guard !idSet.contains(item.id) else { return true }
+        let keys = Set(existing.map { SleepSessionDedupKey($0) })
+        return keys.contains(SleepSessionDedupKey(item))
     }
 }
 
@@ -353,6 +396,51 @@ private struct StudyFrictionLogDedupKey: Hashable {
         frictionTypes = dto.frictionTypes.sorted()
         minimumNextStep = dto.minimumNextStep
         completedMinimumStep = dto.completedMinimumStep
+        note = dto.note
+    }
+}
+
+private struct SleepSessionDedupKey: Hashable {
+    var startTime: Date
+    var endTime: Date?
+    var sleepType: String
+    var sleepQuality: Int
+    var wakeEnergy: Int
+    var wakeMood: Int
+    var preSleepState: [String]
+    var afterWakeState: [String]
+    var relatedMedication: Bool
+    var relatedAnxiety: Bool
+    var relatedIllness: Bool
+    var note: String
+
+    init(_ model: SleepSession) {
+        startTime = model.startTime
+        endTime = model.endTime
+        sleepType = model.sleepType
+        sleepQuality = model.sleepQuality
+        wakeEnergy = model.wakeEnergy
+        wakeMood = model.wakeMood
+        preSleepState = model.preSleepState.sorted()
+        afterWakeState = model.afterWakeState.sorted()
+        relatedMedication = model.relatedMedication
+        relatedAnxiety = model.relatedAnxiety
+        relatedIllness = model.relatedIllness
+        note = model.note
+    }
+
+    init(_ dto: SleepSessionBackupDTO) {
+        startTime = dto.startTime
+        endTime = dto.endTime
+        sleepType = dto.sleepType
+        sleepQuality = dto.sleepQuality
+        wakeEnergy = dto.wakeEnergy
+        wakeMood = dto.wakeMood
+        preSleepState = dto.preSleepState.sorted()
+        afterWakeState = dto.afterWakeState.sorted()
+        relatedMedication = dto.relatedMedication
+        relatedAnxiety = dto.relatedAnxiety
+        relatedIllness = dto.relatedIllness
         note = dto.note
     }
 }

@@ -36,6 +36,7 @@ struct ImportPreviewView: View {
                     LabeledContent("焦虑发作", value: "\(preflight.recordCounts.anxietyEpisodes) 条")
                     LabeledContent("用药记录", value: "\(preflight.recordCounts.medicationLogs) 条")
                     LabeledContent("启动困难", value: "\(preflight.recordCounts.studyFrictionLogs) 条")
+                    LabeledContent("睡眠记录", value: "\(preflight.recordCounts.sleepSessions) 条")
                     LabeledContent("包含设置", value: preflight.hasSettings ? "是" : "否")
                     LabeledContent("包含示例数据", value: preflight.hasSampleData ? "是" : "否")
                     LabeledContent("可能重复", value: "\(preflight.totalPotentialDuplicates) 条")

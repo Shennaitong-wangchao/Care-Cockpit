@@ -42,5 +42,5 @@ struct WeeklyReviewView: View {
     NavigationStack {
         WeeklyReviewView()
     }
-    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self], inMemory: true)
+    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, SleepSession.self], inMemory: true)
 }

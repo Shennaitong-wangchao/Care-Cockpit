@@ -60,11 +60,9 @@ final class SleepSession {
         self.id = id
         self.startTime = startTime
         self.endTime = endTime
-        if let endTime {
-            self.durationMinutes = max(0, Int(endTime.timeIntervalSince(startTime) / 60))
-        } else {
-            self.durationMinutes = durationMinutes
-        }
+        // 有 endTime 时由 effectiveDurationMinutes 实时计算，不存 durationMinutes，避免两者矛盾。
+        // durationMinutes 仅在没有 endTime（用户只填时长）时保存。
+        self.durationMinutes = endTime == nil ? durationMinutes : nil
         self.sleepType = sleepType
         self.sleepQuality = sleepQuality
         self.wakeEnergy = wakeEnergy

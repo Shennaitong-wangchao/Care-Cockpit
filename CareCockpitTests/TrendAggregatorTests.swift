@@ -138,6 +138,34 @@ final class TrendAggregatorTests: XCTestCase {
         XCTAssertEqual(point?.sleepHours, 6.5)
     }
 
+    func testCrossMidnightSleepIsAttributedToWakeDay() {
+        let day = calendar.startOfDay(for: now)
+        let previousDay = calendar.date(byAdding: .day, value: -1, to: day)!
+        // 昨夜 23:00 入睡、今早 07:00 醒来，应归入「今天」。
+        let session = SleepSession(
+            startTime: previousDay.addingTimeInterval(23 * 3_600),
+            endTime: day.addingTimeInterval(7 * 3_600)
+        )
+
+        let summary = TrendAggregator.aggregate(
+            checkIns: [],
+            episodes: [],
+            medications: [],
+            frictions: [],
+            sleepSessions: [session],
+            range: .last7,
+            now: now,
+            calendar: calendar
+        )
+
+        let today = summary.sleep.first { calendar.isDate($0.date, inSameDayAs: day) }
+        let yesterday = summary.sleep.first { calendar.isDate($0.date, inSameDayAs: previousDay) }
+        XCTAssertEqual(today?.totalSleepHours, 8)
+        XCTAssertEqual(today?.sessionCount, 1)
+        XCTAssertEqual(yesterday?.totalSleepHours, 0)
+        XCTAssertEqual(yesterday?.sessionCount, 0)
+    }
+
     func testTopThreeCountsAndSorts() {
         let result = TrendAggregator.topThree(["任务太大", "身体困", "任务太大", "手机分心", "身体困", "任务太大", ""])
 

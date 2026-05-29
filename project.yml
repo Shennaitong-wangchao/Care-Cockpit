@@ -26,6 +26,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         MARKETING_VERSION: "0.3.1"
         CURRENT_PROJECT_VERSION: "4"
+        DEVELOPMENT_TEAM: P56JXVRJM2
   CareCockpitTests:
     type: bundle.unit-test
     platform: iOS

@@ -66,7 +66,7 @@ enum TrendAggregator {
         let episodesByDay = Dictionary(grouping: episodes) { calendar.startOfDay(for: $0.startTime) }
         let medicationsByDay = Dictionary(grouping: medications) { calendar.startOfDay(for: $0.time) }
         let frictionsByDay = Dictionary(grouping: frictions) { calendar.startOfDay(for: $0.time) }
-        let sleepByDay = Dictionary(grouping: sleepSessions) { calendar.startOfDay(for: $0.startTime) }
+        let sleepByDay = SleepSessionAggregator.groupedByDay(sleepSessions, calendar: calendar)
 
         let dailyScores = days.map { day -> DailyTrendPoint in
             let records = (checkInsByDay[day] ?? []).sorted { $0.updatedAt > $1.updatedAt }
@@ -105,11 +105,8 @@ enum TrendAggregator {
 
         let sleepPoints = days.map { day -> SleepTrendPoint in
             let records = sleepByDay[day] ?? []
-            let totalMinutes = records.compactMap(\.effectiveDurationMinutes).reduce(0, +)
-            let daytimeMinutes = records
-                .filter { SleepSessionOptions.isDaytimeSleepType($0.sleepType) }
-                .compactMap(\.effectiveDurationMinutes)
-                .reduce(0, +)
+            let totalMinutes = SleepSessionAggregator.totalMinutes(records)
+            let daytimeMinutes = SleepSessionAggregator.daytimeMinutes(records)
             return SleepTrendPoint(
                 date: day,
                 totalSleepHours: Double(totalMinutes) / 60,

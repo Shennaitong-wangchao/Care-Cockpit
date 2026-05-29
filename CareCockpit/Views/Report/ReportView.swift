@@ -164,7 +164,7 @@ struct ReportView: View {
         let scopedMedications = medications.filter { $0.time >= start }
         let scopedCheckIns = checkIns.filter { $0.date >= start }
         let scopedFrictions = frictions.filter { $0.time >= start }
-        let scopedSleepSessions = sleepSessions.filter { $0.startTime >= start }
+        let scopedSleepSessions = SleepSessionAggregator.sessions(in: selectedRange, from: sleepSessions)
         return "本报告基于\(selectedRange.title)内的 \(scopedEpisodes.count) 条焦虑记录、\(scopedMedications.count) 条用药记录、\(scopedCheckIns.count) 条今日状态记录、\(scopedFrictions.count) 条启动困难记录、\(scopedSleepSessions.count) 条睡眠记录生成。"
     }
 

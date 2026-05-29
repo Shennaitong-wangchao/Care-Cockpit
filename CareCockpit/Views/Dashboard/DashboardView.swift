@@ -146,9 +146,7 @@ struct DashboardView: View {
     }
 
     private var todaySleepSessions: [SleepSession] {
-        let calendar = Calendar.current
-        let now = Date()
-        return sleepSessions.filter { calendar.isDateInToday($0.startTime) && $0.startTime <= now }
+        SleepSessionAggregator.sessions(on: Date(), from: sleepSessions)
     }
 
     private var sleepCard: some View {
@@ -170,16 +168,13 @@ struct DashboardView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
-                let totalMinutes = todaySleepSessions.compactMap(\.effectiveDurationMinutes).reduce(0, +)
-                let daytimeMinutes = todaySleepSessions
-                    .filter { SleepSessionOptions.isDaytimeSleepType($0.sleepType) }
-                    .compactMap(\.effectiveDurationMinutes)
-                    .reduce(0, +)
+                let totalMinutes = SleepSessionAggregator.totalMinutes(todaySleepSessions)
+                let daytimeMinutes = SleepSessionAggregator.daytimeMinutes(todaySleepSessions)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
-                    DashboardCard(title: "今日睡眠总时长", value: durationText(totalMinutes), footnote: "统计今天 0:00 到现在", systemImage: "clock", tint: .blue)
+                    DashboardCard(title: "今日睡眠总时长", value: durationText(totalMinutes), footnote: "按醒来时间归入今天", systemImage: "clock", tint: .blue)
                     DashboardCard(title: "今日白天睡眠", value: durationText(daytimeMinutes), footnote: "午睡、补觉和恢复性睡眠", systemImage: "sun.max", tint: .teal)
                 }
-                if let latest = todaySleepSessions.sorted(by: { ($0.endTime ?? $0.startTime) > ($1.endTime ?? $1.startTime) }).first {
+                if let latest = SleepSessionAggregator.latest(todaySleepSessions) {
                     Text("最近一次睡眠：\((latest.endTime ?? latest.startTime).formatted(date: .omitted, time: .shortened)) · \(latest.sleepType) · \(durationText(latest.effectiveDurationMinutes ?? 0)) · 醒后精力 \(latest.wakeEnergy)/10")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

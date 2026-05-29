@@ -41,7 +41,7 @@ struct ReportGenerator {
         let scopedMedications = medications.filter { $0.time >= start && $0.time <= now }
         let scopedCheckIns = checkIns.filter { $0.date >= start && $0.date <= now }
         let scopedFrictions = frictions.filter { $0.time >= start && $0.time <= now }
-        let scopedSleepSessions = sleepSessions.filter { $0.startTime >= start && $0.startTime <= now }
+        let scopedSleepSessions = SleepSessionAggregator.sessions(in: range, from: sleepSessions, now: now, calendar: calendar)
 
         let episodeCount = scopedEpisodes.count
         let maxIntensity = scopedEpisodes.map(\.intensity).max() ?? 0
@@ -313,9 +313,9 @@ struct ReportGenerator {
     }
 
     private static func sleepSummary(sleepSessions: [SleepSession], checkIns: [DailyCheckIn], rangeDays: Int) -> SleepReportSummary {
-        let totalMinutes = sleepSessions.compactMap(\.effectiveDurationMinutes).reduce(0, +)
+        let totalMinutes = SleepSessionAggregator.totalMinutes(sleepSessions)
         let daytimeSessions = sleepSessions.filter { SleepSessionOptions.isDaytimeSleepType($0.sleepType) }
-        let daytimeMinutes = daytimeSessions.compactMap(\.effectiveDurationMinutes).reduce(0, +)
+        let daytimeMinutes = SleepSessionAggregator.daytimeMinutes(sleepSessions)
         let fallbackAverage = sleepSessions.isEmpty ? average(checkIns.map(\.sleepHours)) : 0
         let divisor = Double(max(rangeDays, 1))
         let afterWakeCounts = countItems(sleepSessions.flatMap(\.afterWakeState))
@@ -404,19 +404,36 @@ struct ReportGenerator {
         String(format: "%.1f", value)
     }
 
-    private static func formatDate(_ date: Date) -> String {
+    private static let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.dateStyle = .medium
         formatter.timeStyle = .none
-        return formatter.string(from: date)
-    }
+        return formatter
+    }()
 
-    private static func formatDateTime(_ date: Date, redactionOptions: ExportRedactionOptions) -> String {
+    private static let dateTimeFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.dateStyle = .short
-        formatter.timeStyle = redactionOptions.hidesExactTime ? .none : .short
+        formatter.timeStyle = .short
+        return formatter
+    }()
+
+    private static let dateOnlyFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateStyle = .short
+        formatter.timeStyle = .none
+        return formatter
+    }()
+
+    private static func formatDate(_ date: Date) -> String {
+        dateFormatter.string(from: date)
+    }
+
+    private static func formatDateTime(_ date: Date, redactionOptions: ExportRedactionOptions) -> String {
+        let formatter = redactionOptions.hidesExactTime ? dateOnlyFormatter : dateTimeFormatter
         return formatter.string(from: date)
     }
 

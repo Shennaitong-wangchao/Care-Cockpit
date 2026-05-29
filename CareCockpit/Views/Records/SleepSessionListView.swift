@@ -189,9 +189,9 @@ struct SleepSessionFormView: View {
 
             Section("快捷类型") {
                 HStack {
-                    quickTypeButton("记录一次午睡")
-                    quickTypeButton("记录一次白天补觉")
-                    quickTypeButton("记录一次药后睡眠")
+                    quickTypeButton(title: "记录一次午睡", type: "午睡")
+                    quickTypeButton(title: "记录一次白天补觉", type: "白天补觉")
+                    quickTypeButton(title: "记录一次药后睡眠", type: "药后睡眠", relatedMedication: true)
                 }
             }
 
@@ -250,15 +250,11 @@ struct SleepSessionFormView: View {
         }
     }
 
-    private func quickTypeButton(_ title: String) -> some View {
+    private func quickTypeButton(title: String, type: String, relatedMedication: Bool = false) -> some View {
         Button(title) {
-            if title.contains("午睡") {
-                sleepType = "午睡"
-            } else if title.contains("白天补觉") {
-                sleepType = "白天补觉"
-            } else {
-                sleepType = "药后睡眠"
-                relatedMedication = true
+            sleepType = type
+            if relatedMedication {
+                self.relatedMedication = true
             }
         }
         .buttonStyle(.bordered)
@@ -285,7 +281,8 @@ struct SleepSessionFormView: View {
         if let existingSession {
             existingSession.startTime = startTime
             existingSession.endTime = resolvedEndTime
-            existingSession.durationMinutes = duration
+            // 表单不单独输入时长：有结束时间则由 effectiveDurationMinutes 计算，否则视为未记录时长。
+            existingSession.durationMinutes = nil
             existingSession.sleepType = sleepType
             existingSession.sleepQuality = sleepQuality
             existingSession.wakeEnergy = wakeEnergy
@@ -301,7 +298,6 @@ struct SleepSessionFormView: View {
             modelContext.insert(SleepSession(
                 startTime: startTime,
                 endTime: resolvedEndTime,
-                durationMinutes: duration,
                 sleepType: sleepType,
                 sleepQuality: sleepQuality,
                 wakeEnergy: wakeEnergy,

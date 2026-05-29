@@ -82,7 +82,7 @@ final class ReportGeneratorTests: XCTestCase {
         XCTAssertTrue(markdown.contains("## 趋势摘要"))
         XCTAssertTrue(markdown.contains("## 复查问题清单"))
         XCTAssertTrue(markdown.contains("## 焦虑发作时间线"))
-        XCTAssertTrue(markdown.contains("可向医生确认"))
+        XCTAssertTrue(markdown.contains("可以问问医生"))
         XCTAssertTrue(markdown.contains("启动困难是状态信号"))
     }
 
@@ -126,7 +126,7 @@ final class ReportGeneratorTests: XCTestCase {
         XCTAssertTrue(markdown.contains("## 睡眠与恢复"))
         XCTAssertTrue(markdown.contains("- 睡眠记录数量：1 条"))
         XCTAssertTrue(markdown.contains("- 药后睡眠次数：1 次"))
-        XCTAssertTrue(markdown.contains("醒后仍困/头昏等状态出现 1 次"))
+        XCTAssertTrue(markdown.contains("醒来还觉得困或头昏的情况出现了 1 次"))
     }
 
     func testSleepSummaryDoesNotContainForbiddenMedicalPhrases() {

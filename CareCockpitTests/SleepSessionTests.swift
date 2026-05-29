@@ -34,7 +34,7 @@ final class SleepSessionTests: XCTestCase {
         )
 
         XCTAssertTrue(messages.hasErrors)
-        XCTAssertTrue(messages.contains { $0.text.contains("结束时间不能早于开始时间") })
+        XCTAssertTrue(messages.contains { $0.text.contains("结束时间不能比开始时间早") })
     }
 
     func testSleepSessionDTOEncodeDecode() throws {

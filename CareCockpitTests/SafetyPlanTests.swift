@@ -18,7 +18,7 @@ final class SafetyPlanTests: XCTestCase {
 
         XCTAssertTrue(text.contains("妈妈"))
         XCTAssertTrue(text.contains("123"))
-        XCTAssertTrue(text.contains("紧急情况下请联系家人、医生或急救"))
+        XCTAssertTrue(text.contains("紧急情况请联系家人、医生或急救"))
     }
 
     func testSafetyPlanRedactionHidesPhone() {

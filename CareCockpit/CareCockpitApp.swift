@@ -8,6 +8,8 @@ struct CareCockpitApp: App {
             DailyCheckIn.self,
             AnxietyEpisode.self,
             MedicationLog.self,
+            MedicationItem.self,
+            DoseChange.self,
             StudyFrictionLog.self,
             SleepSession.self,
             AppSettings.self

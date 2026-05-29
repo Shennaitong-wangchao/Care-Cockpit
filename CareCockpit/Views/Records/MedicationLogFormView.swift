@@ -4,8 +4,13 @@ import SwiftUI
 struct MedicationLogFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Query(sort: \MedicationItem.sortOrder) private var medicationItems: [MedicationItem]
 
     private let existingLog: MedicationLog?
+
+    private var pharmacyItems: [MedicationItem] {
+        medicationItems.filter { !$0.isArchived && !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
 
     @State private var time: Date
     @State private var medicineName: String
@@ -51,6 +56,27 @@ struct MedicationLogFormView: View {
 
             Section("用药信息") {
                 DatePicker("时间", selection: $time)
+                if !pharmacyItems.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("从我的药里点选")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(pharmacyItems, id: \.id) { item in
+                                    Button {
+                                        selectPharmacyItem(item)
+                                    } label: {
+                                        Text(item.name)
+                                            .font(.footnote)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .tint(medicineName == item.name ? .accentColor : nil)
+                                }
+                            }
+                        }
+                    }
+                }
                 TextField("药物名称", text: $medicineName)
                     .textInputAutocapitalization(.never)
                 TextField("剂量，例如 0.5mg 或 按医嘱", text: $doseText)
@@ -96,6 +122,14 @@ struct MedicationLogFormView: View {
                     save()
                 }
             }
+        }
+    }
+
+    private func selectPharmacyItem(_ item: MedicationItem) {
+        medicineName = item.name
+        // 带出当前用量作为默认剂量，仍可手动改。
+        if !item.currentDose.isEmpty {
+            doseText = item.currentDose
         }
     }
 
@@ -154,5 +188,5 @@ struct MedicationLogFormView: View {
     NavigationStack {
         MedicationLogFormView()
     }
-    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, StudyFrictionLog.self, SleepSession.self, AppSettings.self], inMemory: true)
+    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, MedicationItem.self, DoseChange.self, StudyFrictionLog.self, SleepSession.self, AppSettings.self], inMemory: true)
 }

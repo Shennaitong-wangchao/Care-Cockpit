@@ -21,7 +21,7 @@ final class DoctorVisitPacketTests: XCTestCase {
             frictions: [StudyFrictionLog(time: now, plannedTask: "数学", frictionTypes: ["任务太大"], minimumNextStep: "只打开书")]
         )
 
-        ["## 状态概览", "## 睡眠与恢复", "## 趋势摘要", "## 用药沟通表", "## 焦虑发作时间线", "## 学习启动摩擦摘要", "## 复查问题清单", "## 安全声明"].forEach {
+        ["## 状态概览", "## 睡眠与恢复", "## 趋势摘要", "## 用药记录", "## 焦虑发作时间线", "## 学习启动摩擦摘要", "## 复查问题清单", "## 安全声明"].forEach {
             XCTAssertTrue(markdown.contains($0))
         }
     }
@@ -29,9 +29,9 @@ final class DoctorVisitPacketTests: XCTestCase {
     func testMedicalBoundaryCopyExists() {
         let markdown = packet(medications: [MedicationLog(time: now, medicineName: "药物A", doseText: "1片")])
 
-        XCTAssertTrue(markdown.contains("不提供诊断、处方或用药调整建议"))
-        XCTAssertTrue(markdown.contains("用药方案请以医生判断为准"))
-        XCTAssertTrue(markdown.contains("不代表用药建议"))
+        XCTAssertTrue(markdown.contains("不提供诊断、处方或用药建议"))
+        XCTAssertTrue(markdown.contains("具体用药方案请听医生的"))
+        XCTAssertTrue(markdown.contains("不能替代医生的建议"))
     }
 
     func testPacketDoesNotContainForbiddenMedicalPhrases() {
@@ -65,8 +65,8 @@ final class DoctorVisitPacketTests: XCTestCase {
             sleepSessions: [SleepSession(startTime: now.addingTimeInterval(-3_600), endTime: now, sleepType: "白天补觉")]
         )
 
-        XCTAssertTrue(markdown.contains("白天困倦和用药时间是否需要向医生确认"))
-        XCTAssertTrue(markdown.contains("可向医生确认"))
+        XCTAssertTrue(markdown.contains("白天犯困和吃药的时间有没有关系"))
+        XCTAssertTrue(markdown.contains("可以问问医生"))
     }
 
     func testMedicationTableContainsCommunicationFields() {

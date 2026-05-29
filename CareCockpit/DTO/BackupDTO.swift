@@ -6,9 +6,10 @@ struct BackupRecordCounts: Codable, Equatable {
     var medicationLogs: Int
     var studyFrictionLogs: Int
     var sleepSessions: Int
+    var medicationItems: Int
 
     var total: Int {
-        dailyCheckIns + anxietyEpisodes + medicationLogs + studyFrictionLogs + sleepSessions
+        dailyCheckIns + anxietyEpisodes + medicationLogs + studyFrictionLogs + sleepSessions + medicationItems
     }
 
     init(
@@ -16,13 +17,15 @@ struct BackupRecordCounts: Codable, Equatable {
         anxietyEpisodes: Int,
         medicationLogs: Int,
         studyFrictionLogs: Int,
-        sleepSessions: Int = 0
+        sleepSessions: Int = 0,
+        medicationItems: Int = 0
     ) {
         self.dailyCheckIns = dailyCheckIns
         self.anxietyEpisodes = anxietyEpisodes
         self.medicationLogs = medicationLogs
         self.studyFrictionLogs = studyFrictionLogs
         self.sleepSessions = sleepSessions
+        self.medicationItems = medicationItems
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -31,6 +34,7 @@ struct BackupRecordCounts: Codable, Equatable {
         case medicationLogs
         case studyFrictionLogs
         case sleepSessions
+        case medicationItems
     }
 
     init(from decoder: Decoder) throws {
@@ -40,6 +44,7 @@ struct BackupRecordCounts: Codable, Equatable {
         medicationLogs = try container.decode(Int.self, forKey: .medicationLogs)
         studyFrictionLogs = try container.decode(Int.self, forKey: .studyFrictionLogs)
         sleepSessions = try container.decodeIfPresent(Int.self, forKey: .sleepSessions) ?? 0
+        medicationItems = try container.decodeIfPresent(Int.self, forKey: .medicationItems) ?? 0
     }
 }
 
@@ -71,6 +76,7 @@ struct CareCockpitBackupDTO: Codable {
     var medicationLogs: [MedicationLogBackupDTO]
     var studyFrictionLogs: [StudyFrictionLogBackupDTO]
     var sleepSessions: [SleepSessionBackupDTO]
+    var medicationItems: [MedicationItemBackupDTO]
     var appSettings: AppSettingsBackupDTO?
     var safetyPlan: SafetyPlanDTO?
     var reminderSettings: ReminderSettingsDTO?
@@ -90,6 +96,7 @@ struct CareCockpitBackupDTO: Codable {
         case medicationLogs
         case studyFrictionLogs
         case sleepSessions
+        case medicationItems
         case appSettings
         case safetyPlan
         case reminderSettings
@@ -108,6 +115,7 @@ struct CareCockpitBackupDTO: Codable {
         medicationLogs: [MedicationLogBackupDTO],
         studyFrictionLogs: [StudyFrictionLogBackupDTO],
         sleepSessions: [SleepSessionBackupDTO] = [],
+        medicationItems: [MedicationItemBackupDTO] = [],
         appSettings: AppSettingsBackupDTO?,
         safetyPlan: SafetyPlanDTO? = nil,
         reminderSettings: ReminderSettingsDTO? = nil
@@ -124,7 +132,8 @@ struct CareCockpitBackupDTO: Codable {
             anxietyEpisodes: anxietyEpisodes.count,
             medicationLogs: medicationLogs.count,
             studyFrictionLogs: studyFrictionLogs.count,
-            sleepSessions: sleepSessions.count
+            sleepSessions: sleepSessions.count,
+            medicationItems: medicationItems.count
         )
         self.recordCounts = counts
         self.dailyCheckIns = dailyCheckIns
@@ -132,6 +141,7 @@ struct CareCockpitBackupDTO: Codable {
         self.medicationLogs = medicationLogs
         self.studyFrictionLogs = studyFrictionLogs
         self.sleepSessions = sleepSessions
+        self.medicationItems = medicationItems
         self.appSettings = appSettings
         self.safetyPlan = safetyPlan
         self.reminderSettings = reminderSettings
@@ -148,7 +158,7 @@ struct CareCockpitBackupDTO: Codable {
     }
 
     var totalRecordCount: Int {
-        dailyCheckIns.count + anxietyEpisodes.count + medicationLogs.count + studyFrictionLogs.count + sleepSessions.count
+        dailyCheckIns.count + anxietyEpisodes.count + medicationLogs.count + studyFrictionLogs.count + sleepSessions.count + medicationItems.count
     }
 
     var effectiveMetadata: BackupMetadata {
@@ -164,7 +174,8 @@ struct CareCockpitBackupDTO: Codable {
                 anxietyEpisodes: anxietyEpisodes.count,
                 medicationLogs: medicationLogs.count,
                 studyFrictionLogs: studyFrictionLogs.count,
-                sleepSessions: sleepSessions.count
+                sleepSessions: sleepSessions.count,
+                medicationItems: medicationItems.count
             ),
             checksum: checksum
         )
@@ -190,6 +201,7 @@ struct CareCockpitBackupDTO: Codable {
         medicationLogs = try container.decode([MedicationLogBackupDTO].self, forKey: .medicationLogs)
         studyFrictionLogs = try container.decode([StudyFrictionLogBackupDTO].self, forKey: .studyFrictionLogs)
         sleepSessions = try container.decodeIfPresent([SleepSessionBackupDTO].self, forKey: .sleepSessions) ?? []
+        medicationItems = try container.decodeIfPresent([MedicationItemBackupDTO].self, forKey: .medicationItems) ?? []
         appSettings = try container.decodeIfPresent(AppSettingsBackupDTO.self, forKey: .appSettings)
         safetyPlan = try container.decodeIfPresent(SafetyPlanDTO.self, forKey: .safetyPlan)
         reminderSettings = try container.decodeIfPresent(ReminderSettingsDTO.self, forKey: .reminderSettings)
@@ -307,6 +319,42 @@ struct StudyFrictionLogBackupDTO: Codable, Identifiable {
         note = model.note
         createdAt = model.createdAt
         updatedAt = model.updatedAt
+    }
+}
+
+struct DoseChangeBackupDTO: Codable, Identifiable {
+    var id: UUID
+    var dose: String
+    var changedAt: Date
+
+    init(_ model: DoseChange) {
+        id = model.id
+        dose = model.dose
+        changedAt = model.changedAt
+    }
+}
+
+struct MedicationItemBackupDTO: Codable, Identifiable {
+    var id: UUID
+    var name: String
+    var currentDose: String
+    var note: String
+    var isArchived: Bool
+    var sortOrder: Int
+    var createdAt: Date
+    var updatedAt: Date?
+    var doseChanges: [DoseChangeBackupDTO]
+
+    init(_ model: MedicationItem) {
+        id = model.id
+        name = model.name
+        currentDose = model.currentDose
+        note = model.note
+        isArchived = model.isArchived
+        sortOrder = model.sortOrder
+        createdAt = model.createdAt
+        updatedAt = model.updatedAt
+        doseChanges = model.sortedDoseHistory.map(DoseChangeBackupDTO.init)
     }
 }
 

@@ -40,9 +40,10 @@ struct BackupImportPreflight: Equatable {
     var duplicateMedicationLogs: Int
     var duplicateStudyFrictionLogs: Int
     var duplicateSleepSessions: Int
+    var duplicateMedicationItems: Int
 
     var totalPotentialDuplicates: Int {
-        duplicateDailyCheckIns + duplicateAnxietyEpisodes + duplicateMedicationLogs + duplicateStudyFrictionLogs + duplicateSleepSessions
+        duplicateDailyCheckIns + duplicateAnxietyEpisodes + duplicateMedicationLogs + duplicateStudyFrictionLogs + duplicateSleepSessions + duplicateMedicationItems
     }
 }
 
@@ -73,7 +74,8 @@ enum BackupImportService {
               hasUniqueIDs(backup.anxietyEpisodes.map(\.id)),
               hasUniqueIDs(backup.medicationLogs.map(\.id)),
               hasUniqueIDs(backup.studyFrictionLogs.map(\.id)),
-              hasUniqueIDs(backup.sleepSessions.map(\.id)) else {
+              hasUniqueIDs(backup.sleepSessions.map(\.id)),
+              hasUniqueIDs(backup.medicationItems.map(\.id)) else {
             throw BackupImportError.duplicateRecordIDs
         }
         guard backup.totalRecordCount > 0 || backup.hasImportableSettings else {
@@ -87,7 +89,8 @@ enum BackupImportService {
         existingEpisodes: [AnxietyEpisode] = [],
         existingMedications: [MedicationLog] = [],
         existingFrictions: [StudyFrictionLog] = [],
-        existingSleepSessions: [SleepSession] = []
+        existingSleepSessions: [SleepSession] = [],
+        existingMedicationItems: [MedicationItem] = []
     ) -> BackupImportPreflight {
         let metadata = backup.effectiveMetadata
         return BackupImportPreflight(
@@ -100,7 +103,8 @@ enum BackupImportService {
             duplicateAnxietyEpisodes: backup.anxietyEpisodes.filter { containsDuplicate($0, in: existingEpisodes) }.count,
             duplicateMedicationLogs: backup.medicationLogs.filter { containsDuplicate($0, in: existingMedications) }.count,
             duplicateStudyFrictionLogs: backup.studyFrictionLogs.filter { containsDuplicate($0, in: existingFrictions) }.count,
-            duplicateSleepSessions: backup.sleepSessions.filter { containsDuplicate($0, in: existingSleepSessions) }.count
+            duplicateSleepSessions: backup.sleepSessions.filter { containsDuplicate($0, in: existingSleepSessions) }.count,
+            duplicateMedicationItems: backup.medicationItems.filter { containsDuplicate($0, in: existingMedicationItems) }.count
         )
     }
 
@@ -114,6 +118,7 @@ enum BackupImportService {
         existingMedications: [MedicationLog],
         existingFrictions: [StudyFrictionLog],
         existingSleepSessions: [SleepSession] = [],
+        existingMedicationItems: [MedicationItem] = [],
         existingSettings: [AppSettings],
         allowAppLock: Bool,
         saveSafetyPlan: ((SafetyPlanDTO) -> Void)? = nil,
@@ -127,6 +132,7 @@ enum BackupImportService {
             existingMedications.forEach(modelContext.delete)
             existingFrictions.forEach(modelContext.delete)
             existingSleepSessions.forEach(modelContext.delete)
+            existingMedicationItems.forEach(modelContext.delete)
         }
 
         let checkInIDs = mode == .merge ? Set(existingCheckIns.map(\.id)) : []
@@ -134,11 +140,13 @@ enum BackupImportService {
         let medicationIDs = mode == .merge ? Set(existingMedications.map(\.id)) : []
         let frictionIDs = mode == .merge ? Set(existingFrictions.map(\.id)) : []
         let sleepIDs = mode == .merge ? Set(existingSleepSessions.map(\.id)) : []
+        let medicationItemIDs = mode == .merge ? Set(existingMedicationItems.map(\.id)) : []
         let checkInKeys = mode == .merge ? Set(existingCheckIns.map { DailyCheckInDedupKey($0) }) : []
         let episodeKeys = mode == .merge ? Set(existingEpisodes.map { AnxietyEpisodeDedupKey($0) }) : []
         let medicationKeys = mode == .merge ? Set(existingMedications.map { MedicationLogDedupKey($0) }) : []
         let frictionKeys = mode == .merge ? Set(existingFrictions.map { StudyFrictionLogDedupKey($0) }) : []
         let sleepKeys = mode == .merge ? Set(existingSleepSessions.map { SleepSessionDedupKey($0) }) : []
+        let medicationItemKeys = mode == .merge ? Set(existingMedicationItems.map { MedicationItemDedupKey($0) }) : []
 
         for item in backup.dailyCheckIns where !checkInIDs.contains(item.id) && !checkInKeys.contains(DailyCheckInDedupKey(item)) {
             modelContext.insert(item.model)
@@ -154,6 +162,16 @@ enum BackupImportService {
         }
         for item in backup.sleepSessions where !sleepIDs.contains(item.id) && !sleepKeys.contains(SleepSessionDedupKey(item)) {
             modelContext.insert(item.model)
+        }
+        for item in backup.medicationItems where !medicationItemIDs.contains(item.id) && !medicationItemKeys.contains(MedicationItemDedupKey(item)) {
+            let medicationItem = item.model
+            modelContext.insert(medicationItem)
+            for change in item.doseChanges {
+                let doseChange = DoseChange(id: change.id, dose: change.dose, changedAt: change.changedAt, item: medicationItem)
+                // 显式维护父子关系，不只依赖反向关系自动回填，保证内存对象图立即一致。
+                medicationItem.doseChanges.append(doseChange)
+                modelContext.insert(doseChange)
+            }
         }
 
         if let appSettings = backup.appSettings {
@@ -194,6 +212,7 @@ enum BackupImportService {
         || backup.medicationLogs.contains { $0.note.contains(marker) }
         || backup.studyFrictionLogs.contains { $0.note.contains(marker) }
         || backup.sleepSessions.contains { ($0.isSampleData == true) || $0.note.contains(marker) }
+        || backup.medicationItems.contains { $0.note.contains(marker) }
     }
 }
 
@@ -274,6 +293,13 @@ private extension BackupImportService {
         guard !idSet.contains(item.id) else { return true }
         let keys = Set(existing.map { SleepSessionDedupKey($0) })
         return keys.contains(SleepSessionDedupKey(item))
+    }
+
+    static func containsDuplicate(_ item: MedicationItemBackupDTO, in existing: [MedicationItem]) -> Bool {
+        let idSet = Set(existing.map(\.id))
+        guard !idSet.contains(item.id) else { return true }
+        let keys = Set(existing.map { MedicationItemDedupKey($0) })
+        return keys.contains(MedicationItemDedupKey(item))
     }
 }
 
@@ -479,6 +505,43 @@ private extension MedicationLogBackupDTO {
             createdAt: createdAt,
             updatedAt: updatedAt
         )
+    }
+}
+
+private extension MedicationItemBackupDTO {
+    // dose 历史在 apply 里单独 insert 并回填 item 关系，这里只建主条目。
+    var model: MedicationItem {
+        MedicationItem(
+            id: id,
+            name: name,
+            currentDose: currentDose,
+            note: note,
+            isArchived: isArchived,
+            sortOrder: sortOrder,
+            createdAt: createdAt,
+            updatedAt: updatedAt
+        )
+    }
+}
+
+private struct MedicationItemDedupKey: Hashable {
+    var name: String
+    var currentDose: String
+    var note: String
+    var isArchived: Bool
+
+    init(_ model: MedicationItem) {
+        name = model.name
+        currentDose = model.currentDose
+        note = model.note
+        isArchived = model.isArchived
+    }
+
+    init(_ dto: MedicationItemBackupDTO) {
+        name = dto.name
+        currentDose = dto.currentDose
+        note = dto.note
+        isArchived = dto.isArchived
     }
 }
 

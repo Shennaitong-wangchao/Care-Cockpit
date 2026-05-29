@@ -16,6 +16,25 @@ struct MedicationLogListView: View {
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             }
 
+            Section {
+                NavigationLink {
+                    PharmacyMenuView()
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("我的药")
+                                .font(.headline)
+                            Text("管理在吃的药，记录时直接点选，回看减药过程")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "cross.case")
+                            .foregroundStyle(Color.accentColor)
+                    }
+                }
+            }
+
             if logs.isEmpty {
                 EmptyStateView(
                     systemImage: "pills",

@@ -5,9 +5,12 @@ import com.shennaitong.carecockpit.core.FileDateFormatter
 import com.shennaitong.carecockpit.domain.model.AnxietyEpisode
 import com.shennaitong.carecockpit.domain.model.AppSettings
 import com.shennaitong.carecockpit.domain.model.DailyCheckIn
+import com.shennaitong.carecockpit.domain.model.EmergencyInfoCard
+import com.shennaitong.carecockpit.domain.model.ExportProfile
 import com.shennaitong.carecockpit.domain.model.MedicationItem
 import com.shennaitong.carecockpit.domain.model.MedicationLog
 import com.shennaitong.carecockpit.domain.model.ReminderSettingsDTO
+import com.shennaitong.carecockpit.domain.model.SafetyCard
 import com.shennaitong.carecockpit.domain.model.SafetyPlanDTO
 import com.shennaitong.carecockpit.domain.model.SleepSession
 import com.shennaitong.carecockpit.domain.model.StudyFrictionLog
@@ -36,6 +39,9 @@ object BackupExportService {
         settings: AppSettings?,
         safetyPlan: SafetyPlanDTO? = null,
         reminderSettings: ReminderSettingsDTO? = null,
+        safetyCards: List<SafetyCard> = emptyList(),
+        emergencyInfoCards: List<EmergencyInfoCard> = emptyList(),
+        exportProfiles: List<ExportProfile> = emptyList(),
         exportedAt: Instant = Instant.now(),
         appBuildVersion: String? = null,
         deviceName: String? = null
@@ -52,7 +58,10 @@ object BackupExportService {
         medicationItems = medicationItems.map { BackupMappers.toDTO(it) },
         appSettings = settings?.let { BackupMappers.toDTO(it) },
         safetyPlan = safetyPlan,
-        reminderSettings = reminderSettings
+        reminderSettings = reminderSettings,
+        safetyCards = safetyCards.map { BackupMappers.toDTO(it) },
+        emergencyInfoCards = emergencyInfoCards.map { BackupMappers.toDTO(it) },
+        exportProfiles = exportProfiles.map { BackupMappers.toDTO(it) }
     )
 
     fun encode(backup: CareCockpitBackupDTO): String =

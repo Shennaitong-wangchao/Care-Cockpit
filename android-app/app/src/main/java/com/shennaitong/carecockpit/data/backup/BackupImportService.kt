@@ -3,8 +3,11 @@ package com.shennaitong.carecockpit.data.backup
 import com.shennaitong.carecockpit.core.AppConstants
 import com.shennaitong.carecockpit.domain.model.AnxietyEpisode
 import com.shennaitong.carecockpit.domain.model.DailyCheckIn
+import com.shennaitong.carecockpit.domain.model.EmergencyInfoCard
+import com.shennaitong.carecockpit.domain.model.ExportProfile
 import com.shennaitong.carecockpit.domain.model.MedicationItem
 import com.shennaitong.carecockpit.domain.model.MedicationLog
+import com.shennaitong.carecockpit.domain.model.SafetyCard
 import com.shennaitong.carecockpit.domain.model.SleepSession
 import com.shennaitong.carecockpit.domain.model.StudyFrictionLog
 import com.shennaitong.carecockpit.sampledata.SampleDataService
@@ -97,6 +100,9 @@ object BackupImportService {
         existingFrictions: List<StudyFrictionLog>,
         existingSleepSessions: List<SleepSession> = emptyList(),
         existingMedicationItems: List<MedicationItem> = emptyList(),
+        existingSafetyCards: List<SafetyCard> = emptyList(),
+        existingEmergencyInfoCards: List<EmergencyInfoCard> = emptyList(),
+        existingExportProfiles: List<ExportProfile> = emptyList(),
         allowAppLock: Boolean
     ): BackupApplyResult {
         validate(backup)
@@ -108,6 +114,10 @@ object BackupImportService {
         val frictionIds = if (merge) existingFrictions.map { it.id }.toSet() else emptySet()
         val sleepIds = if (merge) existingSleepSessions.map { it.id }.toSet() else emptySet()
         val itemIds = if (merge) existingMedicationItems.map { it.id }.toSet() else emptySet()
+        // v6 新模型 merge 用 ID 去重即可（配置/单例式数据，无内容指纹去重需求），与 iOS 一致。
+        val safetyCardIds = if (merge) existingSafetyCards.map { it.id }.toSet() else emptySet()
+        val emergencyCardIds = if (merge) existingEmergencyInfoCards.map { it.id }.toSet() else emptySet()
+        val exportProfileIds = if (merge) existingExportProfiles.map { it.id }.toSet() else emptySet()
         val checkInKeys = if (merge) existingCheckIns.map { DailyCheckInDedupKey(it) }.toSet() else emptySet()
         val episodeKeys = if (merge) existingEpisodes.map { AnxietyEpisodeDedupKey(it) }.toSet() else emptySet()
         val medKeys = if (merge) existingMedications.map { MedicationLogDedupKey(it) }.toSet() else emptySet()
@@ -134,6 +144,17 @@ object BackupImportService {
             .filter { it.id !in itemIds && MedicationItemDedupKey(it) !in itemKeys }
             .map { BackupMappers.toModel(it) }
 
+        // v6 新模型：merge 按 id 跳过已存在项，replace 模式由 Repo 先清空再写入。
+        val safetyCards = backup.safetyCards
+            .filter { it.id !in safetyCardIds }
+            .map { BackupMappers.toModel(it) }
+        val emergencyInfoCards = backup.emergencyInfoCards
+            .filter { it.id !in emergencyCardIds }
+            .map { BackupMappers.toModel(it) }
+        val exportProfiles = backup.exportProfiles
+            .filter { it.id !in exportProfileIds }
+            .map { BackupMappers.toModel(it) }
+
         return BackupApplyResult(
             mode = mode,
             checkInsToInsert = checkIns,
@@ -142,6 +163,9 @@ object BackupImportService {
             frictionsToInsert = frictions,
             sleepSessionsToInsert = sleeps,
             medicationItemsToInsert = items,
+            safetyCardsToInsert = safetyCards,
+            emergencyInfoCardsToInsert = emergencyInfoCards,
+            exportProfilesToInsert = exportProfiles,
             appSettings = backup.appSettings,
             safetyPlan = backup.safetyPlan?.let { SafetyPlanImport(it) },
             reminderSettings = backup.reminderSettings?.let { ReminderSettingsImport(it) }

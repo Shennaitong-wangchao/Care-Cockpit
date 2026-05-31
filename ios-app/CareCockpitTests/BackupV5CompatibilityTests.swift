@@ -154,9 +154,9 @@ final class BackupV5CompatibilityTests: XCTestCase {
         let data = try BackupExportService.encode(backup)
         let decoded = try BackupImportService.decodeBackup(from: data)
 
-        // 版本号已抬到 5
-        XCTAssertEqual(decoded.backupVersion, 5)
-        XCTAssertEqual(decoded.effectiveMetadata.schemaVersion, 4)
+        // 导出始终打当前版本号：Wave 3 后为 backupVersion 6 / schemaVersion 5。
+        XCTAssertEqual(decoded.backupVersion, 6)
+        XCTAssertEqual(decoded.effectiveMetadata.schemaVersion, 5)
 
         // tags 无损
         XCTAssertEqual(decoded.dailyCheckIns.first?.tags, ["焦虑日", "考试周"])

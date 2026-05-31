@@ -11,6 +11,10 @@ struct BackupRestoreView: View {
     @Query(sort: \StudyFrictionLog.time, order: .reverse) private var frictions: [StudyFrictionLog]
     @Query(sort: \SleepSession.startTime, order: .reverse) private var sleepSessions: [SleepSession]
     @Query(sort: \MedicationItem.sortOrder) private var medicationItems: [MedicationItem]
+    // v6 新模型：纳入备份导出/导入，保证 D5/D6/C4 数据随备份往返。
+    @Query(sort: \SafetyCard.sortOrder) private var safetyCards: [SafetyCard]
+    @Query private var emergencyInfoCards: [EmergencyInfoCard]
+    @Query private var exportProfiles: [ExportProfile]
 
     @State private var backupFileURL: URL?
     @State private var isImporting = false
@@ -90,7 +94,10 @@ struct BackupRestoreView: View {
                 medicationItems: medicationItems,
                 settings: settings.first,
                 safetyPlan: SafetyPlanStore.load(),
-                reminderSettings: ReminderSettingsStore.load()
+                reminderSettings: ReminderSettingsStore.load(),
+                safetyCards: safetyCards,
+                emergencyInfoCards: emergencyInfoCards,
+                exportProfiles: exportProfiles
             )
             backupFileURL = try BackupExportService.writeBackupFile(backup)
             statusMessage = "备份已经生成，可以分享了。"
@@ -140,6 +147,9 @@ struct BackupRestoreView: View {
                 existingSleepSessions: sleepSessions,
                 existingMedicationItems: medicationItems,
                 existingSettings: settings,
+                existingSafetyCards: safetyCards,
+                existingEmergencyInfoCards: emergencyInfoCards,
+                existingExportProfiles: exportProfiles,
                 allowAppLock: AppLockManager.canUseDeviceAuthentication(),
                 saveSafetyPlan: { SafetyPlanStore.save($0) },
                 saveReminderSettings: { ReminderSettingsStore.save($0) }

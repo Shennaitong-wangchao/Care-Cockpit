@@ -12,6 +12,9 @@ enum BackupExportService {
         settings: AppSettings?,
         safetyPlan: SafetyPlanDTO? = nil,
         reminderSettings: ReminderSettingsDTO? = nil,
+        safetyCards: [SafetyCard] = [],
+        emergencyInfoCards: [EmergencyInfoCard] = [],
+        exportProfiles: [ExportProfile] = [],
         exportedAt: Date = Date(),
         appBuildVersion: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
         deviceName: String? = UIDevice.current.name
@@ -29,7 +32,10 @@ enum BackupExportService {
             medicationItems: medicationItems.map(MedicationItemBackupDTO.init),
             appSettings: settings.map(AppSettingsBackupDTO.init),
             safetyPlan: safetyPlan,
-            reminderSettings: reminderSettings
+            reminderSettings: reminderSettings,
+            safetyCards: safetyCards.map(SafetyCardBackupDTO.init),
+            emergencyInfoCards: emergencyInfoCards.map(EmergencyInfoCardBackupDTO.init),
+            exportProfiles: exportProfiles.map(ExportProfileBackupDTO.init)
         )
     }
 

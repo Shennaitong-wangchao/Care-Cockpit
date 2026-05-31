@@ -58,6 +58,7 @@ import kotlinx.coroutines.launch
 // 趋势与周回顾沿用各自已迁移的 Screen，复查包内容在本文件内实现。
 private enum class ReportMode(val title: String) {
     REPORT("复查包"),
+    INSIGHTS("洞察"),
     TRENDS("趋势"),
     WEEKLY("周回顾")
 }
@@ -145,6 +146,11 @@ fun ReportScreen(
                     )
                     // 趋势页（对应 iOS TrendsView），复用已迁移的 TrendsScreen。
                     ReportMode.TRENDS -> com.shennaitong.carecockpit.ui.trends.TrendsScreen()
+                    // B 桶自我洞察聚合页（叠合时间轴 + 洞察卡 + 月度回顾）。
+                    // 「和医生聊聊」出口此处导回复查包模式，引导整理材料就诊（R7）。
+                    ReportMode.INSIGHTS -> com.shennaitong.carecockpit.ui.insights.InsightCardsScreen(
+                        onTalkToDoctor = { selectedMode = ReportMode.REPORT }
+                    )
                     // 周回顾页，复用已迁移的 WeeklyReviewScreen。
                     ReportMode.WEEKLY -> WeeklyReviewScreen(onBack = {})
                 }

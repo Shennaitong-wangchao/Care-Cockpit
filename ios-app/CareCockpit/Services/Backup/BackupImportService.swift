@@ -120,6 +120,9 @@ enum BackupImportService {
         existingSleepSessions: [SleepSession] = [],
         existingMedicationItems: [MedicationItem] = [],
         existingSettings: [AppSettings],
+        existingSafetyCards: [SafetyCard] = [],
+        existingEmergencyInfoCards: [EmergencyInfoCard] = [],
+        existingExportProfiles: [ExportProfile] = [],
         allowAppLock: Bool,
         saveSafetyPlan: ((SafetyPlanDTO) -> Void)? = nil,
         saveReminderSettings: ((ReminderSettingsDTO) -> Void)? = nil
@@ -133,6 +136,9 @@ enum BackupImportService {
             existingFrictions.forEach(modelContext.delete)
             existingSleepSessions.forEach(modelContext.delete)
             existingMedicationItems.forEach(modelContext.delete)
+            existingSafetyCards.forEach(modelContext.delete)
+            existingEmergencyInfoCards.forEach(modelContext.delete)
+            existingExportProfiles.forEach(modelContext.delete)
         }
 
         let checkInIDs = mode == .merge ? Set(existingCheckIns.map(\.id)) : []
@@ -141,6 +147,10 @@ enum BackupImportService {
         let frictionIDs = mode == .merge ? Set(existingFrictions.map(\.id)) : []
         let sleepIDs = mode == .merge ? Set(existingSleepSessions.map(\.id)) : []
         let medicationItemIDs = mode == .merge ? Set(existingMedicationItems.map(\.id)) : []
+        // v6 新模型 merge 用 ID 去重即可（配置/单例式数据，无内容指纹去重需求）。
+        let safetyCardIDs = mode == .merge ? Set(existingSafetyCards.map(\.id)) : []
+        let emergencyInfoCardIDs = mode == .merge ? Set(existingEmergencyInfoCards.map(\.id)) : []
+        let exportProfileIDs = mode == .merge ? Set(existingExportProfiles.map(\.id)) : []
         let checkInKeys = mode == .merge ? Set(existingCheckIns.map { DailyCheckInDedupKey($0) }) : []
         let episodeKeys = mode == .merge ? Set(existingEpisodes.map { AnxietyEpisodeDedupKey($0) }) : []
         let medicationKeys = mode == .merge ? Set(existingMedications.map { MedicationLogDedupKey($0) }) : []
@@ -172,6 +182,17 @@ enum BackupImportService {
                 medicationItem.doseChanges.append(doseChange)
                 modelContext.insert(doseChange)
             }
+        }
+
+        // v6 新模型：merge 模式按 ID 跳过已存在项，replace 模式上面已清空，直接插入。
+        for item in backup.safetyCards where !safetyCardIDs.contains(item.id) {
+            modelContext.insert(item.model)
+        }
+        for item in backup.emergencyInfoCards where !emergencyInfoCardIDs.contains(item.id) {
+            modelContext.insert(item.model)
+        }
+        for item in backup.exportProfiles where !exportProfileIDs.contains(item.id) {
+            modelContext.insert(item.model)
         }
 
         if let appSettings = backup.appSettings {

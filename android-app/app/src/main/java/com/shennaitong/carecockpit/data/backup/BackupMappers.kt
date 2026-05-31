@@ -4,8 +4,13 @@ import com.shennaitong.carecockpit.domain.model.AnxietyEpisode
 import com.shennaitong.carecockpit.domain.model.AppSettings
 import com.shennaitong.carecockpit.domain.model.DailyCheckIn
 import com.shennaitong.carecockpit.domain.model.DoseChange
+import com.shennaitong.carecockpit.domain.model.EmergencyInfoCard
+import com.shennaitong.carecockpit.domain.model.ExportAudience
+import com.shennaitong.carecockpit.domain.model.ExportProfile
 import com.shennaitong.carecockpit.domain.model.MedicationItem
 import com.shennaitong.carecockpit.domain.model.MedicationLog
+import com.shennaitong.carecockpit.domain.model.RedactionLevel
+import com.shennaitong.carecockpit.domain.model.SafetyCard
 import com.shennaitong.carecockpit.domain.model.SleepSession
 import com.shennaitong.carecockpit.domain.model.SleepSource
 import com.shennaitong.carecockpit.domain.model.StudyFrictionLog
@@ -85,5 +90,36 @@ object BackupMappers {
     fun toModel(d: MedicationItemBackupDTO) = MedicationItem(
         d.id, d.name, d.currentDose, d.note, d.isArchived, d.sortOrder, d.createdAt, d.updatedAt,
         d.doseChanges.map { DoseChange(it.id, it.dose, it.changedAt, d.id) }
+    )
+
+    // ---- Wave 3 新模型映射（D5 / D6 / C4）----
+
+    fun toDTO(m: SafetyCard) = SafetyCardBackupDTO(
+        m.id, m.title, m.content, m.triggerTags, m.sortOrder, m.createdAt, m.updatedAt
+    )
+
+    fun toDTO(m: EmergencyInfoCard) = EmergencyInfoCardBackupDTO(
+        m.id, m.medicalHistory, m.allergies, m.currentMedications,
+        m.emergencyContactName, m.emergencyContactPhone, m.updatedAt
+    )
+
+    // audience/redactionLevel 用枚举名字符串，双端对齐。
+    fun toDTO(m: ExportProfile) = ExportProfileBackupDTO(
+        m.id, m.audience.rawValue, m.redactionLevel.rawValue, m.includedDataTypes, m.createdAt
+    )
+
+    fun toModel(d: SafetyCardBackupDTO) = SafetyCard(
+        d.id, d.title, d.content, d.triggerTags, d.sortOrder, d.createdAt, d.updatedAt
+    )
+
+    fun toModel(d: EmergencyInfoCardBackupDTO) = EmergencyInfoCard(
+        d.id, d.medicalHistory, d.allergies, d.currentMedications,
+        d.emergencyContactName, d.emergencyContactPhone, d.updatedAt
+    )
+
+    // audience/redactionLevel 解码未知值各自回退（myself / standard）。
+    fun toModel(d: ExportProfileBackupDTO) = ExportProfile(
+        d.id, ExportAudience.decode(d.audience), RedactionLevel.decode(d.redactionLevel),
+        d.includedDataTypes, d.createdAt
     )
 }

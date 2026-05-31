@@ -137,6 +137,44 @@ data class AppSettingsBackupDTO(
     @Serializable(with = InstantIso8601Serializer::class) val updatedAt: Instant
 )
 
+// MARK: - v6 新模型子 DTO（D5 / D6 / C4）。字段名与 iOS SafetyCardBackupDTO/EmergencyInfoCardBackupDTO/
+// ExportProfileBackupDTO 完全一致，保证两端备份文件互通。缺字段默认值对齐 iOS decodeIfPresent。
+
+// 安全卡片备份 DTO（服务 D5）。triggerTags 缺失即取 []，sortOrder 缺失即取 0。
+@Serializable
+data class SafetyCardBackupDTO(
+    @Serializable(with = UuidStringSerializer::class) val id: UUID,
+    val title: String,
+    val content: String,
+    val triggerTags: List<String> = emptyList(),
+    val sortOrder: Int = 0,
+    @Serializable(with = InstantIso8601Serializer::class) val createdAt: Instant,
+    @Serializable(with = InstantIso8601Serializer::class) val updatedAt: Instant? = null
+)
+
+// 离线急救信息卡备份 DTO（服务 D6）。所有文本字段缺失即取空串。
+@Serializable
+data class EmergencyInfoCardBackupDTO(
+    @Serializable(with = UuidStringSerializer::class) val id: UUID,
+    val medicalHistory: String = "",
+    val allergies: String = "",
+    val currentMedications: String = "",
+    val emergencyContactName: String = "",
+    val emergencyContactPhone: String = "",
+    @Serializable(with = InstantIso8601Serializer::class) val updatedAt: Instant
+)
+
+// 导出档案备份 DTO（服务 C4）。audience/redactionLevel 用小写字符串，未知值经枚举 decode 兜底（在 mapper 层）。
+// 缺失即取各自默认（"myself" / "standard"），includedDataTypes 缺失即取 []。
+@Serializable
+data class ExportProfileBackupDTO(
+    @Serializable(with = UuidStringSerializer::class) val id: UUID,
+    val audience: String = "myself",
+    val redactionLevel: String = "standard",
+    val includedDataTypes: List<String> = emptyList(),
+    @Serializable(with = InstantIso8601Serializer::class) val createdAt: Instant
+)
+
 @Serializable
 data class BackupRecordCounts(
     val dailyCheckIns: Int,

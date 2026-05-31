@@ -3,8 +3,11 @@ package com.shennaitong.carecockpit.data.backup
 import com.shennaitong.carecockpit.core.AppConstants
 import com.shennaitong.carecockpit.domain.model.AnxietyEpisode
 import com.shennaitong.carecockpit.domain.model.DailyCheckIn
+import com.shennaitong.carecockpit.domain.model.EmergencyInfoCard
+import com.shennaitong.carecockpit.domain.model.ExportProfile
 import com.shennaitong.carecockpit.domain.model.MedicationItem
 import com.shennaitong.carecockpit.domain.model.MedicationLog
+import com.shennaitong.carecockpit.domain.model.SafetyCard
 import com.shennaitong.carecockpit.domain.model.SleepSession
 import com.shennaitong.carecockpit.domain.model.StudyFrictionLog
 import com.shennaitong.carecockpit.sampledata.SampleDataService
@@ -50,6 +53,10 @@ data class BackupApplyResult(
     val frictionsToInsert: List<StudyFrictionLog>,
     val sleepSessionsToInsert: List<SleepSession>,
     val medicationItemsToInsert: List<MedicationItem>,
+    // v6 新模型：去重后真正要写入的 D5/D6/C4 数据（merge 按 id 跳过已存在）。
+    val safetyCardsToInsert: List<SafetyCard>,
+    val emergencyInfoCardsToInsert: List<EmergencyInfoCard>,
+    val exportProfilesToInsert: List<ExportProfile>,
     val appSettings: AppSettingsBackupDTO?,
     val safetyPlan: SafetyPlanImport?,
     val reminderSettings: ReminderSettingsImport?

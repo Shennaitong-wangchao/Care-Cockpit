@@ -42,6 +42,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shennaitong.carecockpit.ui.components.MultiSelectChipGroup
 import com.shennaitong.carecockpit.ui.components.ScorePickerView
+import com.shennaitong.carecockpit.ui.components.TagInputField
 import com.shennaitong.carecockpit.ui.components.ValidationMessageList
 import com.shennaitong.carecockpit.ui.util.DateUiFormatter
 import java.time.Instant
@@ -203,6 +204,16 @@ fun AnxietyEpisodeFormScreen(
                     .padding(top = 4.dp),
                 minLines = 4,
                 placeholder = { Text("可选：补充环境、持续时间或身体感受") }
+            )
+
+            HorizontalDivider()
+
+            // 标签 Section（B6 自由文本标签，便于之后按标签自由探索）。
+            FormSectionTitle("标签")
+            TagInputField(
+                tags = state.tags,
+                onAddTag = viewModel::onAddTag,
+                onRemoveTag = viewModel::onRemoveTag
             )
 
             // 底部保存按钮。

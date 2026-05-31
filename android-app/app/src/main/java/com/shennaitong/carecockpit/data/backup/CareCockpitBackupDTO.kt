@@ -28,7 +28,11 @@ data class CareCockpitBackupDTO(
     val medicationItems: List<MedicationItemBackupDTO> = emptyList(),
     val appSettings: AppSettingsBackupDTO? = null,
     val safetyPlan: SafetyPlanDTO? = null,
-    val reminderSettings: ReminderSettingsDTO? = null
+    val reminderSettings: ReminderSettingsDTO? = null,
+    // v6 新增：D5 安全卡片 / D6 离线急救信息卡 / C4 导出档案。缺失即取空数组（兼容 v1–v5 旧备份）。
+    val safetyCards: List<SafetyCardBackupDTO> = emptyList(),
+    val emergencyInfoCards: List<EmergencyInfoCardBackupDTO> = emptyList(),
+    val exportProfiles: List<ExportProfileBackupDTO> = emptyList()
 ) {
     val totalRecordCount: Int
         get() = dailyCheckIns.size + anxietyEpisodes.size + medicationLogs.size +
@@ -55,7 +59,8 @@ data class CareCockpitBackupDTO(
         )
 
     val hasImportableSettings: Boolean
-        get() = appSettings != null || safetyPlan != null || reminderSettings != null
+        get() = appSettings != null || safetyPlan != null || reminderSettings != null ||
+            safetyCards.isNotEmpty() || emergencyInfoCards.isNotEmpty() || exportProfiles.isNotEmpty()
 
     companion object {
         const val CURRENT_VERSION = AppConstants.BACKUP_VERSION
@@ -77,7 +82,10 @@ data class CareCockpitBackupDTO(
             medicationItems: List<MedicationItemBackupDTO> = emptyList(),
             appSettings: AppSettingsBackupDTO?,
             safetyPlan: SafetyPlanDTO? = null,
-            reminderSettings: ReminderSettingsDTO? = null
+            reminderSettings: ReminderSettingsDTO? = null,
+            safetyCards: List<SafetyCardBackupDTO> = emptyList(),
+            emergencyInfoCards: List<EmergencyInfoCardBackupDTO> = emptyList(),
+            exportProfiles: List<ExportProfileBackupDTO> = emptyList()
         ): CareCockpitBackupDTO {
             val counts = BackupRecordCounts(
                 dailyCheckIns = dailyCheckIns.size,
@@ -114,7 +122,10 @@ data class CareCockpitBackupDTO(
                 medicationItems = medicationItems,
                 appSettings = appSettings,
                 safetyPlan = safetyPlan,
-                reminderSettings = reminderSettings
+                reminderSettings = reminderSettings,
+                safetyCards = safetyCards,
+                emergencyInfoCards = emergencyInfoCards,
+                exportProfiles = exportProfiles
             )
         }
     }

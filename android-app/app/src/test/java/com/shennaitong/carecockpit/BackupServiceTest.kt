@@ -86,7 +86,7 @@ class BackupServiceTest {
         assertEquals(true, decoded.reminderSettings?.isDailyCheckInEnabled)
     }
 
-    // 对应 iOS testBackupVersionIsCurrent。当前备份版本为 5（Wave 0 抬升），metadata 同步且记录计数正确。
+    // 对应 iOS testBackupVersionIsCurrent。当前备份版本为 6（Wave 3 抬升），metadata 同步且记录计数正确。
     @Test
     fun testBackupVersionIsCurrent() {
         val backup = BackupExportService.makeBackup(
@@ -99,8 +99,8 @@ class BackupServiceTest {
             deviceName = null
         )
 
-        assertEquals(5, backup.backupVersion)
-        assertEquals(5, backup.effectiveMetadata.backupVersion)
+        assertEquals(AppConstants.BACKUP_VERSION, backup.backupVersion)
+        assertEquals(AppConstants.BACKUP_VERSION, backup.effectiveMetadata.backupVersion)
         assertEquals(AppConstants.SCHEMA_VERSION, backup.effectiveMetadata.schemaVersion)
         assertEquals(1, backup.effectiveMetadata.recordCounts.dailyCheckIns)
     }

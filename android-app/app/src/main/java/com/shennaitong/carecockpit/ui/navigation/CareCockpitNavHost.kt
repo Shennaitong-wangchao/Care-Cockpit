@@ -8,6 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.shennaitong.carecockpit.ui.dashboard.DashboardScreen
+import com.shennaitong.carecockpit.ui.insights.InsightCardsScreen
 import com.shennaitong.carecockpit.ui.records.RecordsHomeScreen
 import com.shennaitong.carecockpit.ui.records.checkin.DailyCheckInFormScreen
 import com.shennaitong.carecockpit.ui.records.checkin.DailyCheckInListScreen
@@ -23,6 +24,9 @@ import com.shennaitong.carecockpit.ui.records.sleep.SleepSessionListScreen
 import com.shennaitong.carecockpit.ui.report.ReportScreen
 import com.shennaitong.carecockpit.ui.review.WeeklyReviewScreen
 import com.shennaitong.carecockpit.ui.safety.SafetyPlanScreen
+import com.shennaitong.carecockpit.ui.safety.cards.SafetyCardsScreen
+import com.shennaitong.carecockpit.ui.safety.crisis.CrisisScreen
+import com.shennaitong.carecockpit.ui.safety.emergency.EmergencyInfoScreen
 import com.shennaitong.carecockpit.ui.settings.ReminderSettingsScreen
 import com.shennaitong.carecockpit.ui.settings.SettingsScreen
 import com.shennaitong.carecockpit.ui.settings.backup.BackupRestoreScreen
@@ -53,7 +57,8 @@ fun CareCockpitNavHost(
                 onAddMedication = { toForm(Routes.MEDICATION_FORM) },
                 onAddSleep = { toForm(Routes.SLEEP_FORM) },
                 onAddFriction = { toForm(Routes.FRICTION_FORM) },
-                onOpenReport = { navController.navigate(Routes.REPORT) }
+                onOpenReport = { navController.navigate(Routes.REPORT) },
+                onOpenCrisis = { navController.navigate(Routes.CRISIS) }
             )
         }
 
@@ -67,6 +72,10 @@ fun CareCockpitNavHost(
         // ---- Tab 3: 复查包（内嵌 Trends / WeeklyReview 子模式）----
         composable(Routes.REPORT) { ReportScreen() }
         composable(Routes.TRENDS) { TrendsScreen() }
+        // B 桶自我洞察聚合页。「和医生聊聊」出口（R7）暂导向复查包生成，引导用户带记录就诊。
+        composable(Routes.INSIGHTS) {
+            InsightCardsScreen(onTalkToDoctor = { navController.navigate(Routes.REPORT) })
+        }
         composable(Routes.WEEKLY_REVIEW) {
             WeeklyReviewScreen(onBack = { navController.popBackStack() })
         }
@@ -81,6 +90,22 @@ fun CareCockpitNavHost(
         }
         composable(Routes.SAFETY_PLAN) {
             SafetyPlanScreen(onBack = { navController.popBackStack() })
+        }
+        // ---- Wave 3 危机时刻（D1/D4/D5/D6）----
+        composable(Routes.CRISIS) {
+            CrisisScreen(
+                onBack = { navController.popBackStack() },
+                onEditSafetyCards = { navController.navigate(Routes.SAFETY_CARDS) },
+                onEditEmergencyInfo = { navController.navigate(Routes.EMERGENCY_INFO) },
+                // 紧急联系人号码缺失时，引导去设置页填写（AppSettings.emergencyContact* 在那里编辑，对齐 D3 数据源）。
+                onFillEmergencyContact = { navController.navigate(Routes.SETTINGS) }
+            )
+        }
+        composable(Routes.SAFETY_CARDS) {
+            SafetyCardsScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.EMERGENCY_INFO) {
+            EmergencyInfoScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.DATA_SOURCE) {
             DataSourceScreen(onBack = { navController.popBackStack() })

@@ -14,7 +14,11 @@ enum ModelContainerFactory {
         DoseChange.self,
         StudyFrictionLog.self,
         SleepSession.self,
-        AppSettings.self
+        AppSettings.self,
+        // Wave 3 新模型：必须注册进 schema，否则 insert 会崩（Wave 1 教训）。
+        SafetyCard.self,
+        EmergencyInfoCard.self,
+        ExportProfile.self
     ])
 
     static func makeContainer(defaults: UserDefaults = .standard) -> ModelContainer {

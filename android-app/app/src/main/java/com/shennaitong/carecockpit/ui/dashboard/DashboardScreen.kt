@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,6 +66,7 @@ private val TintTeal = Color(0xFF2C8C8C)
  * - onEditCheckIn：打开每日状态表单，传入今天已有记录 id（无则 null 表示新增）。
  * - onAddEpisode / onAddMedication / onAddSleep / onAddFriction：打开对应记录表单。
  * - onOpenReport：跳转复查包生成（对应 iOS openReport）。
+ * - onOpenCrisis：打开危机界面（D1/D4），Dashboard 显著位置常驻入口（R7）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,6 +77,7 @@ fun DashboardScreen(
     onAddSleep: () -> Unit,
     onAddFriction: () -> Unit,
     onOpenReport: () -> Unit,
+    onOpenCrisis: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
@@ -87,6 +90,7 @@ fun DashboardScreen(
         onAddSleep = onAddSleep,
         onAddFriction = onAddFriction,
         onOpenReport = onOpenReport,
+        onOpenCrisis = onOpenCrisis,
         modifier = modifier
     )
 }
@@ -102,6 +106,7 @@ fun DashboardContent(
     onAddSleep: () -> Unit,
     onAddFriction: () -> Unit,
     onOpenReport: () -> Unit,
+    onOpenCrisis: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -122,6 +127,9 @@ fun DashboardContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            // 危机入口：常驻显著位置，难受时一键直达求助界面（D1/D4，R7）。
+            CrisisEntryButton(onOpenCrisis = onOpenCrisis)
 
             val todayCheckIn = uiState.todayCheckIn
             if (todayCheckIn != null) {
@@ -168,6 +176,43 @@ fun DashboardContent(
                 QuickButtonRow(
                     left = { QuickButton("生成复查包", Icons.Filled.Description, onOpenReport) },
                     right = null
+                )
+            }
+        }
+    }
+}
+
+// 危机入口按钮：高对比、易点，常驻 Dashboard 顶部（R7）。点进一屏危机界面。
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CrisisEntryButton(onOpenCrisis: () -> Unit) {
+    Surface(
+        onClick = onOpenCrisis,
+        color = Color(0xFFB3261E).copy(alpha = 0.10f),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.SupportAgent,
+                contentDescription = null,
+                tint = Color(0xFFB3261E),
+                modifier = Modifier.clearAndSetSemantics { }
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "现在需要帮助",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "一键直达急救、紧急联系人和安全计划。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

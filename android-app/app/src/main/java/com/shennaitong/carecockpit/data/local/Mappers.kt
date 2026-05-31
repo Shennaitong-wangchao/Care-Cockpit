@@ -4,18 +4,26 @@ import com.shennaitong.carecockpit.data.local.entity.AnxietyEpisodeEntity
 import com.shennaitong.carecockpit.data.local.entity.AppSettingsEntity
 import com.shennaitong.carecockpit.data.local.entity.DailyCheckInEntity
 import com.shennaitong.carecockpit.data.local.entity.DoseChangeEntity
+import com.shennaitong.carecockpit.data.local.entity.EmergencyInfoCardEntity
+import com.shennaitong.carecockpit.data.local.entity.ExportProfileEntity
 import com.shennaitong.carecockpit.data.local.entity.MedicationItemEntity
 import com.shennaitong.carecockpit.data.local.entity.MedicationItemWithDoses
 import com.shennaitong.carecockpit.data.local.entity.MedicationLogEntity
+import com.shennaitong.carecockpit.data.local.entity.SafetyCardEntity
 import com.shennaitong.carecockpit.data.local.entity.SleepSessionEntity
 import com.shennaitong.carecockpit.data.local.entity.StudyFrictionLogEntity
 import com.shennaitong.carecockpit.domain.model.AnxietyEpisode
 import com.shennaitong.carecockpit.domain.model.AppSettings
 import com.shennaitong.carecockpit.domain.model.DailyCheckIn
 import com.shennaitong.carecockpit.domain.model.DoseChange
+import com.shennaitong.carecockpit.domain.model.EmergencyInfoCard
+import com.shennaitong.carecockpit.domain.model.ExportAudience
+import com.shennaitong.carecockpit.domain.model.ExportProfile
 import com.shennaitong.carecockpit.domain.model.HealthDataConsentCoding
 import com.shennaitong.carecockpit.domain.model.MedicationItem
 import com.shennaitong.carecockpit.domain.model.MedicationLog
+import com.shennaitong.carecockpit.domain.model.RedactionLevel
+import com.shennaitong.carecockpit.domain.model.SafetyCard
 import com.shennaitong.carecockpit.domain.model.SleepSession
 import com.shennaitong.carecockpit.domain.model.SleepSource
 import com.shennaitong.carecockpit.domain.model.StudyFrictionLog
@@ -105,4 +113,33 @@ fun MedicationItemWithDoses.toDomain() = MedicationItem(
 
 fun MedicationItem.toEntity() = MedicationItemEntity(
     id, name, currentDose, note, isArchived, sortOrder, createdAt, updatedAt
+)
+
+// ---- Wave 3 新模型映射（D5 / D6 / C4）----
+
+fun SafetyCardEntity.toDomain() = SafetyCard(
+    id, title, content, triggerTags, sortOrder, createdAt, updatedAt
+)
+
+fun SafetyCard.toEntity() = SafetyCardEntity(
+    id, title, content, triggerTags, sortOrder, createdAt, updatedAt
+)
+
+fun EmergencyInfoCardEntity.toDomain() = EmergencyInfoCard(
+    id, medicalHistory, allergies, currentMedications,
+    emergencyContactName, emergencyContactPhone, updatedAt
+)
+
+fun EmergencyInfoCard.toEntity() = EmergencyInfoCardEntity(
+    id, medicalHistory, allergies, currentMedications,
+    emergencyContactName, emergencyContactPhone, updatedAt
+)
+
+// audience/redactionLevel 存枚举名字符串，解码未知值各自回退（myself / standard）。
+fun ExportProfileEntity.toDomain() = ExportProfile(
+    id, ExportAudience.decode(audience), RedactionLevel.decode(redactionLevel), includedDataTypes, createdAt
+)
+
+fun ExportProfile.toEntity() = ExportProfileEntity(
+    id, audience.rawValue, redactionLevel.rawValue, includedDataTypes, createdAt
 )

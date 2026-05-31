@@ -25,9 +25,15 @@ object Routes {
 
     // 其他页面。
     const val TRENDS = "trends"
+    // B 桶「给自己看」自我洞察聚合页（叠合时间轴 + 洞察卡 + 月度回顾）。
+    const val INSIGHTS = "insights"
     const val REPORT_PREVIEW = "report_preview"
     const val WEEKLY_REVIEW = "weekly_review"
     const val SAFETY_PLAN = "safety_plan"
+    // Wave 3 危机时刻（D1/D4 一屏危机界面 / D5 安全卡多卡片 / D6 离线急救信息卡）。
+    const val CRISIS = "crisis"
+    const val SAFETY_CARDS = "safety_cards"
+    const val EMERGENCY_INFO = "emergency_info"
     const val BACKUP_RESTORE = "backup_restore"
     const val REMINDER_SETTINGS = "reminder_settings"
     // X2 数据源与权限中心（对应 iOS DataSourceView）。

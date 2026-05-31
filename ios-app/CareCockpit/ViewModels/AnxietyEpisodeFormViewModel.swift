@@ -12,6 +12,7 @@ final class AnxietyEpisodeFormViewModel {
     var selectedCopingActions: Set<String>
     var medicationTaken: Bool
     var note: String
+    var selectedTags: Set<String>
     var validationMessages: [ValidationMessage] = []
     var saveError: Error?
 
@@ -28,6 +29,7 @@ final class AnxietyEpisodeFormViewModel {
         self.selectedCopingActions = Set(existingEpisode?.copingActions ?? [])
         self.medicationTaken = existingEpisode?.medicationTaken ?? false
         self.note = existingEpisode?.note ?? ""
+        self.selectedTags = Set(existingEpisode?.tags ?? [])
     }
 
     var isNew: Bool {
@@ -60,6 +62,10 @@ final class AnxietyEpisodeFormViewModel {
 
         let now = Date()
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        // 标签归一化：trim + 去空 + 去重 + 排序，与 TagFilterService 口径一致。
+        let normalizedTags = Set(selectedTags.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+            .filter { !$0.isEmpty }
+            .sorted()
 
         if let existingEpisode {
             existingEpisode.startTime = startTime
@@ -70,6 +76,7 @@ final class AnxietyEpisodeFormViewModel {
             existingEpisode.copingActions = selectedCopingActions.sorted()
             existingEpisode.medicationTaken = medicationTaken
             existingEpisode.note = trimmedNote
+            existingEpisode.tags = normalizedTags
             existingEpisode.updatedAt = now
         } else {
             let episode = AnxietyEpisode(
@@ -81,6 +88,7 @@ final class AnxietyEpisodeFormViewModel {
                 copingActions: selectedCopingActions.sorted(),
                 medicationTaken: medicationTaken,
                 note: trimmedNote,
+                tags: normalizedTags,
                 createdAt: now,
                 updatedAt: now
             )

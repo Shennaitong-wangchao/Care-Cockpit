@@ -96,6 +96,10 @@ private struct AnxietyEpisodeDetailView: View {
             tagSection("触发因素", values: episode.triggers)
             tagSection("缓解方式", values: episode.copingActions)
 
+            if !episode.tags.isEmpty {
+                tagSection("标签", values: episode.tags)
+            }
+
             if !episode.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Section("备注") {
                     Text(episode.note)

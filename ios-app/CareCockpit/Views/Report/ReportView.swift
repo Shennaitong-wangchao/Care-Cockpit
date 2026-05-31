@@ -8,6 +8,7 @@ struct ReportView: View {
     @Query(sort: \DailyCheckIn.date, order: .reverse) private var checkIns: [DailyCheckIn]
     @Query(sort: \StudyFrictionLog.time, order: .reverse) private var frictions: [StudyFrictionLog]
     @Query(sort: \SleepSession.startTime, order: .reverse) private var sleepSessions: [SleepSession]
+    @Query private var medicationItems: [MedicationItem]
 
     @State private var selectedRange: DateRange = .last14
     @State private var selectedMode: ReportMode = .report
@@ -17,13 +18,40 @@ struct ReportView: View {
     @State private var pdfFileURL: URL?
     @State private var exportErrorMessage: String?
 
-    private var markdown: String {
-        ReportGenerator.generateMarkdown(
+    // C5：所有药品的用量变更，喂给复查时间线与临床可视化。
+    private var allDoseChanges: [DoseChange] {
+        medicationItems.flatMap(\.doseChanges)
+    }
+
+    // C7：从本地提醒设置读复查日期（复用现有 doctorVisitReminder）。
+    private var doctorVisitDate: Date? {
+        let settings = ReminderSettingsStore.load()
+        return settings.isDoctorVisitReminderEnabled ? settings.doctorVisitDate : nil
+    }
+
+    // select 阶段产物，给临床可视化 / 问诊清单 / 复查准备复用，避免各算各的。
+    private var reportData: ReportData {
+        ReportDataSelector.select(
             episodes: episodes,
             medications: medications,
             checkIns: checkIns,
             frictions: frictions,
             sleepSessions: sleepSessions,
+            range: selectedRange,
+            now: Date(),
+            calendar: .current
+        )
+    }
+
+    private var markdown: String {
+        ReportGenerator.generateDoctorVisitPacketMarkdown(
+            episodes: episodes,
+            medications: medications,
+            checkIns: checkIns,
+            frictions: frictions,
+            sleepSessions: sleepSessions,
+            doseChanges: allDoseChanges,
+            doctorVisitDate: doctorVisitDate,
             range: selectedRange,
             redactionOptions: redactionOptions
         )
@@ -51,7 +79,10 @@ struct ReportView: View {
             if selectedMode == .report {
                 reportContent
             } else if selectedMode == .trends {
-                TrendsView(range: selectedRange)
+                // 趋势页的 B2/B5 共现/基线卡「和医生聊聊」出口：切回复查包，方便把观察整理进复查材料（R7）。
+                TrendsView(range: selectedRange) {
+                    selectedMode = .report
+                }
             } else {
                 WeeklyReviewView()
             }
@@ -153,8 +184,102 @@ struct ReportView: View {
                         .buttonStyle(.bordered)
                     }
                 }
+
+                reviewToolsSection
             }
             .padding()
+        }
+    }
+
+    // C2/C3/C4/C5/C7 复查工具入口：都从复查包页进，复用同一份 reportData / doseChanges。
+    private var reviewToolsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("更多复查工具")
+                .font(.headline)
+
+            NavigationLink {
+                MultiAudienceExportView(
+                    episodes: episodes,
+                    medications: medications,
+                    checkIns: checkIns,
+                    frictions: frictions,
+                    sleepSessions: sleepSessions,
+                    doseChanges: allDoseChanges,
+                    doctorVisitDate: doctorVisitDate,
+                    range: selectedRange
+                )
+            } label: {
+                Label("多受众导出（医生/家长/自己）", systemImage: "person.2.badge.gearshape")
+            }
+            .buttonStyle(.bordered)
+
+            NavigationLink {
+                ScrollView {
+                    ClinicalVisualizationView(
+                        data: ClinicalVisualizationBuilder.build(
+                            episodes: episodes,
+                            checkIns: checkIns,
+                            medications: medications,
+                            frictions: frictions,
+                            sleepSessions: sleepSessions,
+                            doseChanges: allDoseChanges,
+                            range: selectedRange
+                        )
+                    )
+                    .padding()
+                }
+                .background(Color(uiColor: .systemGroupedBackground))
+                .navigationTitle("临床可视化")
+            } label: {
+                Label("临床可视化（给医生 30 秒看）", systemImage: "chart.bar.xaxis")
+            }
+            .buttonStyle(.bordered)
+
+            NavigationLink {
+                ScrollView {
+                    ReviewTimelineView(
+                        events: ReviewTimelineBuilder.build(
+                            data: reportData,
+                            doseChanges: allDoseChanges,
+                            doctorVisitDate: doctorVisitDate,
+                            redactionOptions: redactionOptions
+                        )
+                    )
+                    .padding()
+                }
+                .background(Color(uiColor: .systemGroupedBackground))
+                .navigationTitle("复查时间线")
+            } label: {
+                Label("复查时间线", systemImage: "calendar.day.timeline.left")
+            }
+            .buttonStyle(.bordered)
+
+            NavigationLink {
+                ScrollView {
+                    QuestionListView(items: QuestionListGenerator.generate(for: reportData))
+                        .padding()
+                }
+                .background(Color(uiColor: .systemGroupedBackground))
+                .navigationTitle("问诊清单")
+            } label: {
+                Label("问诊清单", systemImage: "checklist")
+            }
+            .buttonStyle(.bordered)
+
+            NavigationLink {
+                ScrollView {
+                    ReviewPrepView(
+                        items: ReviewPrepChecklist.items(for: reportData, hasDoctorVisitReminder: doctorVisitDate != nil),
+                        hasDoctorVisitReminder: doctorVisitDate != nil
+                    )
+                    .padding()
+                }
+                .background(Color(uiColor: .systemGroupedBackground))
+                .navigationTitle("复查前准备")
+            } label: {
+                Label("复查前准备", systemImage: "list.bullet.clipboard")
+            }
+            .buttonStyle(.bordered)
         }
     }
 

@@ -77,6 +77,10 @@ class BackupViewModel @Inject constructor(
                 val settings = repository.getSettings()
                 val safetyPlan = safetyPlanStore.load()
                 val reminderSettings = reminderSettingsStore.load()
+                // v6 新模型：D5 安全卡片 / D6 离线急救信息卡 / C4 导出档案。
+                val safetyCards = repository.getSafetyCards()
+                val emergencyInfoCards = repository.getEmergencyInfoCards()
+                val exportProfiles = repository.getExportProfiles()
 
                 val backup = BackupExportService.makeBackup(
                     checkIns = checkIns,
@@ -87,7 +91,10 @@ class BackupViewModel @Inject constructor(
                     medicationItems = medicationItems,
                     settings = settings,
                     safetyPlan = safetyPlan,
-                    reminderSettings = reminderSettings
+                    reminderSettings = reminderSettings,
+                    safetyCards = safetyCards,
+                    emergencyInfoCards = emergencyInfoCards,
+                    exportProfiles = exportProfiles
                 )
                 // 编码 + 写文件放到 IO 线程（对应 iOS writeBackupFile）。
                 val file = withContext(Dispatchers.IO) {
@@ -157,6 +164,9 @@ class BackupViewModel @Inject constructor(
                     existingFrictions = repository.getFrictions(),
                     existingSleepSessions = repository.getSleepSessions(),
                     existingMedicationItems = repository.getMedicationItems(),
+                    existingSafetyCards = repository.getSafetyCards(),
+                    existingEmergencyInfoCards = repository.getEmergencyInfoCards(),
+                    existingExportProfiles = repository.getExportProfiles(),
                     allowAppLock = allowAppLock
                 )
                 // 记录落库（replace 模式由 Repository 先清空再写）。

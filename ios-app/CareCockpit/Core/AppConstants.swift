@@ -2,8 +2,9 @@ import Foundation
 
 enum AppConstants {
     static let appName = "Care Cockpit"
-    static let backupVersion = 5
-    static let schemaVersion = 4
+    // Wave 3：新增 SafetyCard/EmergencyInfoCard/ExportProfile 三个模型进备份，版本号统一抬升。
+    static let backupVersion = 6
+    static let schemaVersion = 5
     // X1 隐私叙事（数据主权在你）：保留不联网核心承诺，加入「健康数据可选接入、存本机」表述。
     // 与 Android AppConstants.PRIVACY_NOTE 逐字一致（契约 §3）。
     static let privacyNote = "数据主权在你：默认不联网、不上传、不统计，所有记录都存在你这台设备上。健康数据可选接入、默认关闭，导入后同样只存本机、绝不外传，随时可以删除。"
@@ -13,4 +14,10 @@ enum AppConstants {
     static let reviewFooter = "个人记录，仅供复查沟通参考"
     static let medicalBoundaryNotice = "这里只帮你记录和整理状态，方便复查时和医生沟通，不提供诊断、处方或用药建议。具体用药方案请听医生的。"
     static let urgentHelpNotice = "如果出现呼吸困难、意识混乱、叫不醒、强烈自伤冲动等情况，请马上联系家人、医生或拨打急救电话。"
+    // 急救号码（中国大陆医疗急救）。危机界面「立即拨打急救」固定走这个号，永远置顶（R7）。
+    // 号码作为常量集中管理，便于后续按地区扩展，与 Android AppConstants.EMERGENCY_SERVICE_NUMBER 对齐。
+    static let emergencyServiceNumber = "120"
+    static let emergencyServiceLabel = "急救电话 120"
+    // 危机界面顶部固定提示：永远把「联系医生/急救」放在最显眼处，不充当干预者（R7）。
+    static let crisisTopNotice = "如果有紧急危险，请立刻拨打急救电话或联系医生。下面是你提前为自己准备的应急信息。"
 }

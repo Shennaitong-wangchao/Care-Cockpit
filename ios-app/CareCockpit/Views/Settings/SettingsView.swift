@@ -58,11 +58,21 @@ struct SettingsView: View {
 
             Section("安全计划") {
                 NavigationLink {
+                    SafetyCardsView()
+                } label: {
+                    Label("安全计划卡片", systemImage: "lifepreserver")
+                }
+                NavigationLink {
+                    EmergencyInfoCardView()
+                } label: {
+                    Label("离线急救信息卡", systemImage: "cross.case")
+                }
+                NavigationLink {
                     SafetyPlanView()
                 } label: {
-                    Label("查看与编辑安全计划", systemImage: "lifepreserver")
+                    Label("旧版安全计划（单页）", systemImage: "doc.text")
                 }
-                Text("安全计划是你自定义的应急信息卡，只保存在本机。")
+                Text("安全计划是你自定义的应急信息卡，只保存在本机。紧急时可从「今日」页顶部的「需要帮助」一键直达。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

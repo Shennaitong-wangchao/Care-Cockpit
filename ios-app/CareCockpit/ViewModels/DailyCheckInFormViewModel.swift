@@ -12,6 +12,7 @@ final class DailyCheckInFormViewModel {
     var bodyStatus: String
     var startupDifficulty: Int
     var note: String
+    var selectedTags: Set<String>
     var validationMessages: [ValidationMessage] = []
     var saveError: Error?
 
@@ -28,6 +29,7 @@ final class DailyCheckInFormViewModel {
         self.bodyStatus = existingCheckIn?.bodyStatus ?? "未填写"
         self.startupDifficulty = existingCheckIn?.startupDifficulty ?? 5
         self.note = existingCheckIn?.note ?? ""
+        self.selectedTags = Set(existingCheckIn?.tags ?? [])
     }
 
     var isNew: Bool {
@@ -62,6 +64,10 @@ final class DailyCheckInFormViewModel {
         let now = Date()
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalizedBodyStatus = bodyStatus == "未填写" ? nil : bodyStatus
+        // 标签归一化：trim + 去空 + 去重 + 排序，与 TagFilterService 口径一致。
+        let normalizedTags = Set(selectedTags.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+            .filter { !$0.isEmpty }
+            .sorted()
 
         if let existingCheckIn {
             existingCheckIn.date = date
@@ -73,6 +79,7 @@ final class DailyCheckInFormViewModel {
             existingCheckIn.bodyStatus = normalizedBodyStatus
             existingCheckIn.startupDifficulty = startupDifficulty
             existingCheckIn.note = trimmedNote
+            existingCheckIn.tags = normalizedTags
             existingCheckIn.updatedAt = now
         } else {
             let checkIn = DailyCheckIn(
@@ -85,6 +92,7 @@ final class DailyCheckInFormViewModel {
                 bodyStatus: normalizedBodyStatus,
                 startupDifficulty: startupDifficulty,
                 note: trimmedNote,
+                tags: normalizedTags,
                 createdAt: now,
                 updatedAt: now
             )

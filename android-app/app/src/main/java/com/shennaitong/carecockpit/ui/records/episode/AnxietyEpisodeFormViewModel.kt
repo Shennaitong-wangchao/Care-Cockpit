@@ -37,6 +37,8 @@ class AnxietyEpisodeFormViewModel @Inject constructor(
         val selectedCopingActions: Set<String> = emptySet(),
         val medicationTaken: Boolean = false,
         val note: String = "",
+        // B6 自由文本标签（用户随手敲，不预设语义）。
+        val tags: List<String> = emptyList(),
         val validationMessages: List<ValidationMessage> = emptyList(),
         val isNew: Boolean = true,
         val isSaved: Boolean = false,
@@ -92,6 +94,7 @@ class AnxietyEpisodeFormViewModel @Inject constructor(
                             selectedCopingActions = episode.copingActions.toSet(),
                             medicationTaken = episode.medicationTaken,
                             note = episode.note,
+                            tags = episode.tags,
                             isNew = false
                         )
                     }
@@ -125,6 +128,14 @@ class AnxietyEpisodeFormViewModel @Inject constructor(
 
     fun onNoteChange(value: String) = _uiState.update { it.copy(note = value) }
 
+    // B6 标签新增：去空白后去重（已存在则忽略）。
+    fun onAddTag(tag: String) = _uiState.update {
+        val t = tag.trim()
+        if (t.isEmpty() || it.tags.contains(t)) it else it.copy(tags = it.tags + t)
+    }
+
+    fun onRemoveTag(tag: String) = _uiState.update { it.copy(tags = it.tags - tag) }
+
     private fun Set<String>.toggled(option: String): Set<String> =
         if (contains(option)) this - option else this + option
 
@@ -156,6 +167,7 @@ class AnxietyEpisodeFormViewModel @Inject constructor(
             copingActions = state.selectedCopingActions.sorted(),
             medicationTaken = state.medicationTaken,
             note = trimmedNote,
+            tags = state.tags,
             updatedAt = now
         ) ?: AnxietyEpisode(
             startTime = state.startTime,
@@ -166,6 +178,7 @@ class AnxietyEpisodeFormViewModel @Inject constructor(
             copingActions = state.selectedCopingActions.sorted(),
             medicationTaken = state.medicationTaken,
             note = trimmedNote,
+            tags = state.tags,
             createdAt = now,
             updatedAt = now
         )

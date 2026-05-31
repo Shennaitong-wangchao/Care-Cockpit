@@ -5,11 +5,19 @@ struct MedicationLogFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \MedicationItem.sortOrder) private var medicationItems: [MedicationItem]
+    // 历史标签建议，供快速点选复用（B6）。
+    @Query private var allMedications: [MedicationLog]
+    @Query private var allCheckIns: [DailyCheckIn]
+    @Query private var allEpisodes: [AnxietyEpisode]
 
     @State private var viewModel: MedicationLogFormViewModel
 
     private var pharmacyItems: [MedicationItem] {
         medicationItems.filter { !$0.isArchived && !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    private var tagSuggestions: [String] {
+        TagFilterService.collectAll(checkIns: allCheckIns, episodes: allEpisodes, medications: allMedications)
     }
 
     private let reasonOptions = ["焦虑发作", "睡前", "医生安排", "其他"]
@@ -81,6 +89,10 @@ struct MedicationLogFormView: View {
                 TextField("镇静持续时间（小时，可选）", text: $viewModel.sedationDurationHoursText)
                     .keyboardType(.decimalPad)
                 MultiSelectChipGroup(options: sideEffectOptions, selected: $viewModel.selectedSideEffects)
+            }
+
+            Section("标签") {
+                TagInputView(selected: $viewModel.selectedTags, suggestions: tagSuggestions)
             }
 
             Section("备注") {

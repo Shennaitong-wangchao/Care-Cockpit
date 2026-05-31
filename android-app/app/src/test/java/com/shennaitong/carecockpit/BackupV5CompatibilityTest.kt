@@ -120,9 +120,9 @@ class BackupV5CompatibilityTest {
         assertEquals(listOf("insightEngine", "sleepImport"), settings.featureFlags)
     }
 
-    // ② 版本号已抬升到 5（导出端写入当前版本）。
+    // ② 导出端写入当前版本号（Wave 3 已抬升到 6 / schema 5）。
     @Test
-    fun testExportedBackupUsesVersion5() {
+    fun testExportedBackupUsesCurrentVersion() {
         val backup = BackupExportService.makeBackup(
             checkIns = listOf(DailyCheckIn()),
             episodes = emptyList(),
@@ -132,8 +132,8 @@ class BackupV5CompatibilityTest {
             appBuildVersion = "test",
             deviceName = null
         )
-        assertEquals(5, backup.backupVersion)
-        assertEquals(4, backup.effectiveMetadata.schemaVersion)
+        assertEquals(6, backup.backupVersion)
+        assertEquals(5, backup.effectiveMetadata.schemaVersion)
     }
 
     // ③ 未知 source 字符串 round-trip 后 toModel 回退 manual（脏数据不崩）。

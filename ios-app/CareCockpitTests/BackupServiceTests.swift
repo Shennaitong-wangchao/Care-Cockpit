@@ -57,8 +57,8 @@ final class BackupServiceTests: XCTestCase {
             deviceName: nil
         )
 
-        XCTAssertEqual(backup.backupVersion, 5)
-        XCTAssertEqual(backup.effectiveMetadata.backupVersion, 5)
+        XCTAssertEqual(backup.backupVersion, AppConstants.backupVersion)
+        XCTAssertEqual(backup.effectiveMetadata.backupVersion, AppConstants.backupVersion)
         XCTAssertEqual(backup.effectiveMetadata.schemaVersion, AppConstants.schemaVersion)
         XCTAssertEqual(backup.effectiveMetadata.recordCounts.dailyCheckIns, 1)
     }

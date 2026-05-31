@@ -7,6 +7,8 @@ struct DashboardView: View {
     let openReport: () -> Void
 
     @State private var activeSheet: DashboardSheet?
+    // 危机界面入口（D1）：常驻显著位置，随时一键直达。
+    @State private var showingCrisis = false
 
     private var todayCheckIn: DailyCheckIn? {
         checkIns.first { Calendar.current.isDateInToday($0.date) }
@@ -18,6 +20,8 @@ struct DashboardView: View {
                 Text("先记录事实，不审判自己。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+
+                crisisEntryButton
 
                 if let todayCheckIn {
                     todaySummary(todayCheckIn)
@@ -84,6 +88,41 @@ struct DashboardView: View {
                 }
             }
         }
+        // 危机界面用全屏覆盖呈现：极简、专注、最少干扰（D4）。
+        .fullScreenCover(isPresented: $showingCrisis) {
+            NavigationStack {
+                CrisisView()
+            }
+        }
+    }
+
+    // Dashboard 显著位置的危机入口（D1）。高对比、醒目，但不喧宾夺主。
+    private var crisisEntryButton: some View {
+        Button {
+            showingCrisis = true
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "lifepreserver.fill")
+                    .font(.title3)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("需要帮助")
+                        .font(.headline)
+                    Text("一键直达急救号码、紧急联系人和你的安全计划")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(DesignTokens.Colors.error.opacity(0.10))
+            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.CornerRadius.md, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("需要帮助，打开危机求助界面")
     }
 
     private func todaySummary(_ checkIn: DailyCheckIn) -> some View {
@@ -220,5 +259,5 @@ private enum DashboardSheet: Identifiable {
     NavigationStack {
         DashboardView {}
     }
-    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, MedicationItem.self, DoseChange.self, StudyFrictionLog.self, SleepSession.self, AppSettings.self], inMemory: true)
+    .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, MedicationItem.self, DoseChange.self, StudyFrictionLog.self, SleepSession.self, AppSettings.self, SafetyCard.self, EmergencyInfoCard.self, ExportProfile.self], inMemory: true)
 }

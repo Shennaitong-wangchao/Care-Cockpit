@@ -4,10 +4,18 @@ import SwiftUI
 struct DailyCheckInFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    // 历史标签建议，供快速点选复用（B6）。
+    @Query private var allCheckIns: [DailyCheckIn]
+    @Query private var allEpisodes: [AnxietyEpisode]
+    @Query private var allMedications: [MedicationLog]
 
     @State private var viewModel: DailyCheckInFormViewModel
 
     private let bodyStatusOptions = ["未填写", "正常", "感冒", "头痛", "胃不舒服", "药后困倦", "其他"]
+
+    private var tagSuggestions: [String] {
+        TagFilterService.collectAll(checkIns: allCheckIns, episodes: allEpisodes, medications: allMedications)
+    }
 
     init(existingCheckIn: DailyCheckIn? = nil) {
         _viewModel = State(initialValue: DailyCheckInFormViewModel(existingCheckIn: existingCheckIn))
@@ -61,6 +69,10 @@ struct DailyCheckInFormView: View {
                         Text(option).tag(option)
                     }
                 }
+            }
+
+            Section("标签") {
+                TagInputView(selected: $viewModel.selectedTags, suggestions: tagSuggestions)
             }
 
             Section("备注") {

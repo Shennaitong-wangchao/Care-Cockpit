@@ -12,6 +12,7 @@ final class MedicationLogFormViewModel {
     var sedationDurationHoursText: String
     var selectedSideEffects: Set<String>
     var note: String
+    var selectedTags: Set<String>
     var validationMessages: [ValidationMessage] = []
     var saveError: Error?
 
@@ -28,6 +29,7 @@ final class MedicationLogFormViewModel {
         self.sedationDurationHoursText = existingLog?.sedationDurationHours.map { String(format: "%.1f", $0) } ?? ""
         self.selectedSideEffects = Set(existingLog?.sideEffects ?? [])
         self.note = existingLog?.note ?? ""
+        self.selectedTags = Set(existingLog?.tags ?? [])
     }
 
     var isNew: Bool {
@@ -59,6 +61,10 @@ final class MedicationLogFormViewModel {
         let effectOnset = Int(effectOnsetMinutesText.trimmingCharacters(in: .whitespacesAndNewlines))
         let sedationDuration = Double(sedationDurationHoursText.trimmingCharacters(in: .whitespacesAndNewlines))
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        // 标签归一化：trim + 去空 + 去重 + 排序，与 TagFilterService 口径一致。
+        let normalizedTags = Set(selectedTags.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+            .filter { !$0.isEmpty }
+            .sorted()
 
         if let existingLog {
             existingLog.time = time
@@ -70,6 +76,7 @@ final class MedicationLogFormViewModel {
             existingLog.sedationDurationHours = sedationDuration
             existingLog.sideEffects = selectedSideEffects.sorted()
             existingLog.note = trimmedNote
+            existingLog.tags = normalizedTags
             existingLog.updatedAt = now
         } else {
             let log = MedicationLog(
@@ -82,6 +89,7 @@ final class MedicationLogFormViewModel {
                 sedationDurationHours: sedationDuration,
                 sideEffects: selectedSideEffects.sorted(),
                 note: trimmedNote,
+                tags: normalizedTags,
                 createdAt: now,
                 updatedAt: now
             )

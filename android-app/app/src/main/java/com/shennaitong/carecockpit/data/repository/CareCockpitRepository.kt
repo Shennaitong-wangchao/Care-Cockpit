@@ -5,8 +5,11 @@ import com.shennaitong.carecockpit.data.backup.BackupImportMode
 import com.shennaitong.carecockpit.data.local.dao.AnxietyEpisodeDao
 import com.shennaitong.carecockpit.data.local.dao.AppSettingsDao
 import com.shennaitong.carecockpit.data.local.dao.DailyCheckInDao
+import com.shennaitong.carecockpit.data.local.dao.EmergencyInfoCardDao
+import com.shennaitong.carecockpit.data.local.dao.ExportProfileDao
 import com.shennaitong.carecockpit.data.local.dao.MedicationItemDao
 import com.shennaitong.carecockpit.data.local.dao.MedicationLogDao
+import com.shennaitong.carecockpit.data.local.dao.SafetyCardDao
 import com.shennaitong.carecockpit.data.local.dao.SleepSessionDao
 import com.shennaitong.carecockpit.data.local.dao.StudyFrictionLogDao
 import com.shennaitong.carecockpit.data.local.toDomain
@@ -14,8 +17,11 @@ import com.shennaitong.carecockpit.data.local.toEntity
 import com.shennaitong.carecockpit.domain.model.AnxietyEpisode
 import com.shennaitong.carecockpit.domain.model.AppSettings
 import com.shennaitong.carecockpit.domain.model.DailyCheckIn
+import com.shennaitong.carecockpit.domain.model.EmergencyInfoCard
+import com.shennaitong.carecockpit.domain.model.ExportProfile
 import com.shennaitong.carecockpit.domain.model.MedicationItem
 import com.shennaitong.carecockpit.domain.model.MedicationLog
+import com.shennaitong.carecockpit.domain.model.SafetyCard
 import com.shennaitong.carecockpit.domain.model.SleepSession
 import com.shennaitong.carecockpit.domain.model.StudyFrictionLog
 import com.shennaitong.carecockpit.sampledata.SampleDataService
@@ -35,7 +41,10 @@ class CareCockpitRepository @Inject constructor(
     private val frictionDao: StudyFrictionLogDao,
     private val sleepDao: SleepSessionDao,
     private val settingsDao: AppSettingsDao,
-    private val medicationItemDao: MedicationItemDao
+    private val medicationItemDao: MedicationItemDao,
+    private val safetyCardDao: SafetyCardDao,
+    private val emergencyInfoCardDao: EmergencyInfoCardDao,
+    private val exportProfileDao: ExportProfileDao
 ) {
     // ---- 观察流（对应 @Query 实时刷新）----
     val checkIns: Flow<List<DailyCheckIn>> = checkInDao.observeAll().map { it.map { e -> e.toDomain() } }
@@ -46,6 +55,11 @@ class CareCockpitRepository @Inject constructor(
     val settings: Flow<AppSettings?> = settingsDao.observeSettings().map { it?.toDomain() }
     val medicationItems: Flow<List<MedicationItem>> =
         medicationItemDao.observeAllWithDoses().map { list -> list.map { it.toDomain() } }
+    // Wave 3 新模型观察流（D5 / D6 / C4）。
+    val safetyCards: Flow<List<SafetyCard>> = safetyCardDao.observeAll().map { it.map { e -> e.toDomain() } }
+    val emergencyInfoCards: Flow<List<EmergencyInfoCard>> =
+        emergencyInfoCardDao.observeAll().map { it.map { e -> e.toDomain() } }
+    val exportProfiles: Flow<List<ExportProfile>> = exportProfileDao.observeAll().map { it.map { e -> e.toDomain() } }
 
     // ---- 一次性读取（导出/聚合用）----
     suspend fun getCheckIns() = checkInDao.getAll().map { it.toDomain() }
@@ -55,6 +69,9 @@ class CareCockpitRepository @Inject constructor(
     suspend fun getSleepSessions() = sleepDao.getAll().map { it.toDomain() }
     suspend fun getMedicationItems() = medicationItemDao.getAllWithDoses().map { it.toDomain() }
     suspend fun getSettings(): AppSettings? = settingsDao.getAll().firstOrNull()?.toDomain()
+    suspend fun getSafetyCards() = safetyCardDao.getAll().map { it.toDomain() }
+    suspend fun getEmergencyInfoCards() = emergencyInfoCardDao.getAll().map { it.toDomain() }
+    suspend fun getExportProfiles() = exportProfileDao.getAll().map { it.toDomain() }
 
     // ---- 写操作（upsert 兼顾新增与编辑，对应 SwiftData insert + 字段改写后 save）----
     suspend fun upsert(checkIn: DailyCheckIn) = checkInDao.upsert(checkIn.toEntity())
@@ -73,6 +90,16 @@ class CareCockpitRepository @Inject constructor(
     suspend fun delete(sleep: SleepSession) = sleepDao.delete(sleep.toEntity())
 
     suspend fun upsertSettings(settings: AppSettings) = settingsDao.upsert(settings.toEntity())
+
+    // ---- Wave 3 新模型写操作（D5 / D6 / C4）----
+    suspend fun upsert(card: SafetyCard) = safetyCardDao.upsert(card.toEntity())
+    suspend fun delete(card: SafetyCard) = safetyCardDao.delete(card.toEntity())
+
+    suspend fun upsert(card: EmergencyInfoCard) = emergencyInfoCardDao.upsert(card.toEntity())
+    suspend fun delete(card: EmergencyInfoCard) = emergencyInfoCardDao.delete(card.toEntity())
+
+    suspend fun upsert(profile: ExportProfile) = exportProfileDao.upsert(profile.toEntity())
+    suspend fun delete(profile: ExportProfile) = exportProfileDao.delete(profile.toEntity())
 
     // ---- 药房菜单 ----
     suspend fun upsertMedicationItem(item: MedicationItem) = medicationItemDao.upsertItem(item.toEntity())
@@ -109,6 +136,10 @@ class CareCockpitRepository @Inject constructor(
             frictionDao.deleteAll()
             sleepDao.deleteAll()
             medicationItemDao.deleteAllItems()
+            // v6 新模型：replace 模式先清空（与 iOS apply replace 删除现有项一致）。
+            safetyCardDao.deleteAll()
+            emergencyInfoCardDao.deleteAll()
+            exportProfileDao.deleteAll()
         }
         result.checkInsToInsert.forEach { checkInDao.upsert(it.toEntity()) }
         result.episodesToInsert.forEach { episodeDao.upsert(it.toEntity()) }
@@ -120,6 +151,10 @@ class CareCockpitRepository @Inject constructor(
             medicationItemDao.upsertItem(item.toEntity())
             item.doseChanges.forEach { medicationItemDao.insertDoseChange(it.toEntity()) }
         }
+        // v6 新模型落库（merge 已在 apply 里按 id 去重，这里直接写入）。
+        result.safetyCardsToInsert.forEach { safetyCardDao.upsert(it.toEntity()) }
+        result.emergencyInfoCardsToInsert.forEach { emergencyInfoCardDao.upsert(it.toEntity()) }
+        result.exportProfilesToInsert.forEach { exportProfileDao.upsert(it.toEntity()) }
     }
 
     // 导入设置（合并到现有单例，对应 iOS apply 末尾的 settings 改写）。

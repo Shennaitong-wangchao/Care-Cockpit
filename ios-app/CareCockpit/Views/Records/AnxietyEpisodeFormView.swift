@@ -4,8 +4,16 @@ import SwiftUI
 struct AnxietyEpisodeFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    // 历史标签建议：汇总三类带 tags 的记录已用过的标签，供本表单快速点选复用（B6）。
+    @Query private var allEpisodes: [AnxietyEpisode]
+    @Query private var allCheckIns: [DailyCheckIn]
+    @Query private var allMedications: [MedicationLog]
 
     @State private var viewModel: AnxietyEpisodeFormViewModel
+
+    private var tagSuggestions: [String] {
+        TagFilterService.collectAll(checkIns: allCheckIns, episodes: allEpisodes, medications: allMedications)
+    }
 
     private let symptomOptions = ["心慌", "胸闷", "手抖", "头晕", "想哭", "害怕", "失控感", "呼吸急促", "胃不舒服", "其他"]
     private let triggerOptions = ["学习", "家庭", "身体不适", "睡眠不足", "人际关系", "任务太大", "药物相关", "不明原因", "其他"]
@@ -59,6 +67,10 @@ struct AnxietyEpisodeFormView: View {
             Section("缓解方式") {
                 MultiSelectChipGroup(options: copingOptions, selected: $viewModel.selectedCopingActions)
                 Toggle("这次有按医嘱服药记录", isOn: $viewModel.medicationTaken)
+            }
+
+            Section("标签") {
+                TagInputView(selected: $viewModel.selectedTags, suggestions: tagSuggestions)
             }
 
             Section("备注") {

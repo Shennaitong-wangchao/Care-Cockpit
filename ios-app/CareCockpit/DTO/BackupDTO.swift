@@ -80,6 +80,10 @@ struct CareCockpitBackupDTO: Codable {
     var appSettings: AppSettingsBackupDTO?
     var safetyPlan: SafetyPlanDTO?
     var reminderSettings: ReminderSettingsDTO?
+    // v6 新增：D5 安全卡片 / D6 离线急救信息卡 / C4 导出档案。缺失即取空数组（兼容 v1–v5）。
+    var safetyCards: [SafetyCardBackupDTO]
+    var emergencyInfoCards: [EmergencyInfoCardBackupDTO]
+    var exportProfiles: [ExportProfileBackupDTO]
 
     private enum CodingKeys: String, CodingKey {
         case appName
@@ -100,6 +104,9 @@ struct CareCockpitBackupDTO: Codable {
         case appSettings
         case safetyPlan
         case reminderSettings
+        case safetyCards
+        case emergencyInfoCards
+        case exportProfiles
     }
 
     init(
@@ -118,7 +125,10 @@ struct CareCockpitBackupDTO: Codable {
         medicationItems: [MedicationItemBackupDTO] = [],
         appSettings: AppSettingsBackupDTO?,
         safetyPlan: SafetyPlanDTO? = nil,
-        reminderSettings: ReminderSettingsDTO? = nil
+        reminderSettings: ReminderSettingsDTO? = nil,
+        safetyCards: [SafetyCardBackupDTO] = [],
+        emergencyInfoCards: [EmergencyInfoCardBackupDTO] = [],
+        exportProfiles: [ExportProfileBackupDTO] = []
     ) {
         self.appName = appName
         self.backupVersion = backupVersion
@@ -145,6 +155,9 @@ struct CareCockpitBackupDTO: Codable {
         self.appSettings = appSettings
         self.safetyPlan = safetyPlan
         self.reminderSettings = reminderSettings
+        self.safetyCards = safetyCards
+        self.emergencyInfoCards = emergencyInfoCards
+        self.exportProfiles = exportProfiles
         self.metadata = BackupMetadata(
             appName: appName,
             backupVersion: backupVersion,
@@ -183,6 +196,7 @@ struct CareCockpitBackupDTO: Codable {
 
     var hasImportableSettings: Bool {
         appSettings != nil || safetyPlan != nil || reminderSettings != nil
+            || !safetyCards.isEmpty || !emergencyInfoCards.isEmpty || !exportProfiles.isEmpty
     }
 
     init(from decoder: Decoder) throws {
@@ -205,6 +219,10 @@ struct CareCockpitBackupDTO: Codable {
         appSettings = try container.decodeIfPresent(AppSettingsBackupDTO.self, forKey: .appSettings)
         safetyPlan = try container.decodeIfPresent(SafetyPlanDTO.self, forKey: .safetyPlan)
         reminderSettings = try container.decodeIfPresent(ReminderSettingsDTO.self, forKey: .reminderSettings)
+        // v6 新字段缺失即取 []：兼容 v1–v5 旧备份（无 safetyCards/emergencyInfoCards/exportProfiles）。
+        safetyCards = try container.decodeIfPresent([SafetyCardBackupDTO].self, forKey: .safetyCards) ?? []
+        emergencyInfoCards = try container.decodeIfPresent([EmergencyInfoCardBackupDTO].self, forKey: .emergencyInfoCards) ?? []
+        exportProfiles = try container.decodeIfPresent([ExportProfileBackupDTO].self, forKey: .exportProfiles) ?? []
     }
 }
 
@@ -558,5 +576,148 @@ struct AppSettingsBackupDTO: Codable {
         featureFlags = try container.decodeIfPresent([String].self, forKey: .featureFlags) ?? []
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+    }
+}
+
+// MARK: - v6 新模型子 DTO（D5 / D6 / C4）
+
+// 安全卡片备份 DTO（服务 D5）。triggerTags 缺失即取 []。
+struct SafetyCardBackupDTO: Codable, Identifiable, Equatable {
+    var id: UUID
+    var title: String
+    var content: String
+    var triggerTags: [String]
+    var sortOrder: Int
+    var createdAt: Date
+    var updatedAt: Date?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, content, triggerTags, sortOrder, createdAt, updatedAt
+    }
+
+    init(_ model: SafetyCard) {
+        id = model.id
+        title = model.title
+        content = model.content
+        triggerTags = model.triggerTags
+        sortOrder = model.sortOrder
+        createdAt = model.createdAt
+        updatedAt = model.updatedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        content = try container.decode(String.self, forKey: .content)
+        // 标签缺失即取 []：兼容字段缺失的脏数据。
+        triggerTags = try container.decodeIfPresent([String].self, forKey: .triggerTags) ?? []
+        sortOrder = try container.decodeIfPresent(Int.self, forKey: .sortOrder) ?? 0
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt)
+    }
+
+    var model: SafetyCard {
+        SafetyCard(
+            id: id,
+            title: title,
+            content: content,
+            triggerTags: triggerTags,
+            sortOrder: sortOrder,
+            createdAt: createdAt,
+            updatedAt: updatedAt
+        )
+    }
+}
+
+// 离线急救信息卡备份 DTO（服务 D6）。所有文本字段缺失即取空串。
+struct EmergencyInfoCardBackupDTO: Codable, Identifiable, Equatable {
+    var id: UUID
+    var medicalHistory: String
+    var allergies: String
+    var currentMedications: String
+    var emergencyContactName: String
+    var emergencyContactPhone: String
+    var updatedAt: Date
+
+    private enum CodingKeys: String, CodingKey {
+        case id, medicalHistory, allergies, currentMedications
+        case emergencyContactName, emergencyContactPhone, updatedAt
+    }
+
+    init(_ model: EmergencyInfoCard) {
+        id = model.id
+        medicalHistory = model.medicalHistory
+        allergies = model.allergies
+        currentMedications = model.currentMedications
+        emergencyContactName = model.emergencyContactName
+        emergencyContactPhone = model.emergencyContactPhone
+        updatedAt = model.updatedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        medicalHistory = try container.decodeIfPresent(String.self, forKey: .medicalHistory) ?? ""
+        allergies = try container.decodeIfPresent(String.self, forKey: .allergies) ?? ""
+        currentMedications = try container.decodeIfPresent(String.self, forKey: .currentMedications) ?? ""
+        emergencyContactName = try container.decodeIfPresent(String.self, forKey: .emergencyContactName) ?? ""
+        emergencyContactPhone = try container.decodeIfPresent(String.self, forKey: .emergencyContactPhone) ?? ""
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+    }
+
+    var model: EmergencyInfoCard {
+        EmergencyInfoCard(
+            id: id,
+            medicalHistory: medicalHistory,
+            allergies: allergies,
+            currentMedications: currentMedications,
+            emergencyContactName: emergencyContactName,
+            emergencyContactPhone: emergencyContactPhone,
+            updatedAt: updatedAt
+        )
+    }
+}
+
+// 导出档案备份 DTO（服务 C4）。audience/redactionLevel 用小写字符串，未知值经枚举 decode 兜底。
+struct ExportProfileBackupDTO: Codable, Identifiable, Equatable {
+    var id: UUID
+    var audience: ExportAudience
+    var redactionLevel: RedactionLevel
+    var includedDataTypes: [String]
+    var createdAt: Date
+
+    private enum CodingKeys: String, CodingKey {
+        case id, audience, redactionLevel, includedDataTypes, createdAt
+    }
+
+    init(_ model: ExportProfile) {
+        id = model.id
+        audience = model.audience
+        redactionLevel = model.redactionLevel
+        includedDataTypes = model.includedDataTypes
+        createdAt = model.createdAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        // 用小写字符串解码并经枚举 decode 兜底未知值（与 SleepSource 同范式），缺失取各自默认。
+        let audienceRaw = try container.decodeIfPresent(String.self, forKey: .audience)
+        audience = audienceRaw.map(ExportAudience.decode) ?? .myself
+        let redactionRaw = try container.decodeIfPresent(String.self, forKey: .redactionLevel)
+        redactionLevel = redactionRaw.map(RedactionLevel.decode) ?? .standard
+        includedDataTypes = try container.decodeIfPresent([String].self, forKey: .includedDataTypes) ?? []
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+    }
+
+    var model: ExportProfile {
+        ExportProfile(
+            id: id,
+            audience: audience,
+            redactionLevel: redactionLevel,
+            includedDataTypes: includedDataTypes,
+            createdAt: createdAt
+        )
     }
 }

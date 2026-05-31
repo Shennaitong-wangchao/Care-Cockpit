@@ -1,0 +1,17 @@
+{
+  "_comment": "InsightEngine 对拍期望输出（SPEC §8）。基于 records_sample.json，固定 today=2026-03-11、zone=UTC。双端 InsightEngine 对同一输入须产出逐字段一致的卡片。卡片按 SPEC §5 排序。",
+  "today": "2026-03-11",
+  "zone": "UTC",
+  "cards": [
+    {
+      "id": "descriptive.weekly_summary#2026-03-05",
+      "templateId": "descriptive.weekly_summary",
+      "category": "descriptive",
+      "windowStart": "2026-03-05",
+      "windowEnd": "2026-03-11",
+      "involvedTypes": ["sleep", "anxiety", "medication", "checkin", "friction"],
+      "params": { "n": "1", "h": "6.3", "m": "1" },
+      "severity": "info"
+    }
+  ]
+}

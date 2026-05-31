@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shennaitong.carecockpit.core.DateRange
 import com.shennaitong.carecockpit.core.ExportRedactionOptions
+import com.shennaitong.carecockpit.data.backup.CSVExportService
+import com.shennaitong.carecockpit.data.backup.FHIRLiteExportService
 import com.shennaitong.carecockpit.data.repository.CareCockpitRepository
 import com.shennaitong.carecockpit.domain.model.AnxietyEpisode
 import com.shennaitong.carecockpit.domain.model.DailyCheckIn
@@ -49,6 +51,9 @@ class ReportViewModel @Inject constructor(
     // 导出产物与错误：命令式状态，对应 iOS markdownFileURL / pdfFileURL / exportErrorMessage。
     private val markdownFile = MutableStateFlow<File?>(null)
     private val pdfFile = MutableStateFlow<File?>(null)
+    // C6 结构化导出产物：CSV（全类合并）+ FHIR-lite Bundle。
+    private val csvFile = MutableStateFlow<File?>(null)
+    private val fhirFile = MutableStateFlow<File?>(null)
     private val exportError = MutableStateFlow<String?>(null)
 
     // 五条记录流聚合成一个快照（对应 iOS 五个 @Query）。
@@ -69,6 +74,13 @@ class ReportViewModel @Inject constructor(
     ) { episodes, medications, checkIns, frictions, sleepSessions ->
         Records(episodes, medications, checkIns, frictions, sleepSessions)
     }
+
+    // 最近一次记录快照：CSV/FHIR 导出按需读取（避免在导出方法里再 combine 一次仓库流）。
+    private val latestRecords: StateFlow<Records> = records.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = Records(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+    )
 
     // markdown 与记录数量摘要：随记录/范围/脱敏任一变化重新生成（对应 iOS 计算属性 markdown + recordCountSummary）。
     private data class Derived(val markdown: String, val recordCountSummary: String)
@@ -93,11 +105,13 @@ class ReportViewModel @Inject constructor(
     private data class ExportState(
         val markdownFile: File?,
         val pdfFile: File?,
+        val csvFile: File?,
+        val fhirFile: File?,
         val error: String?
     )
 
-    private val exportState = combine(markdownFile, pdfFile, exportError) { md, pdf, err ->
-        ExportState(md, pdf, err)
+    private val exportState = combine(markdownFile, pdfFile, csvFile, fhirFile, exportError) { md, pdf, csv, fhir, err ->
+        ExportState(md, pdf, csv, fhir, err)
     }
 
     /** 复查包页 UI 状态。 */
@@ -108,6 +122,8 @@ class ReportViewModel @Inject constructor(
         val redactionOptions: ExportRedactionOptions = ExportRedactionOptions.NONE,
         val markdownFile: File? = null,
         val pdfFile: File? = null,
+        val csvFile: File? = null,
+        val fhirFile: File? = null,
         val exportErrorMessage: String? = null
     )
 
@@ -124,6 +140,8 @@ class ReportViewModel @Inject constructor(
             redactionOptions = redaction,
             markdownFile = export.markdownFile,
             pdfFile = export.pdfFile,
+            csvFile = export.csvFile,
+            fhirFile = export.fhirFile,
             exportErrorMessage = export.error
         )
     }.stateIn(
@@ -172,6 +190,60 @@ class ReportViewModel @Inject constructor(
         }
     }
 
+    // C6 生成 CSV 文件（全类合并，单文件分节）。按当前时间范围过滤 + 应用脱敏档位，与报告口径一致。
+    fun exportCsv() {
+        val range = selectedRange.value
+        val redaction = redactionOptions.value
+        val r = latestRecords.value
+        viewModelScope.launch {
+            try {
+                val now = Instant.now()
+                val nowDate = now.atZone(zone).toLocalDate()
+                val start = range.startDate(nowDate, zone).atStartOfDay(zone).toInstant()
+                val csv = withContext(Dispatchers.IO) {
+                    CSVExportService.combinedCSV(
+                        checkIns = r.checkIns.filter { !it.date.isBefore(start) },
+                        episodes = r.episodes.filter { !it.startTime.isBefore(start) },
+                        medications = r.medications.filter { !it.time.isBefore(start) },
+                        frictions = r.frictions.filter { !it.time.isBefore(start) },
+                        sleepSessions = r.sleepSessions.filter { !it.startTime.isBefore(start) },
+                        redaction = redaction,
+                        zone = zone
+                    )
+                }
+                val name = "CareCockpit_Records_${com.shennaitong.carecockpit.core.FileDateFormatter.dayStamp(now, zone)}.csv"
+                csvFile.value = withContext(Dispatchers.IO) { fileExportService.writeTextFile(name, csv) }
+            } catch (e: Exception) {
+                exportError.value = "CSV 文件生成失败了：${e.localizedMessage ?: e.toString()}"
+            }
+        }
+    }
+
+    // C6 生成 FHIR-lite Bundle 文件（数值型 Observation，标注非正式医疗数据交换）。同样按范围过滤。
+    fun exportFhir() {
+        val range = selectedRange.value
+        val r = latestRecords.value
+        viewModelScope.launch {
+            try {
+                val now = Instant.now()
+                val nowDate = now.atZone(zone).toLocalDate()
+                val start = range.startDate(nowDate, zone).atStartOfDay(zone).toInstant()
+                val fhir = withContext(Dispatchers.IO) {
+                    FHIRLiteExportService.export(
+                        checkIns = r.checkIns.filter { !it.date.isBefore(start) },
+                        episodes = r.episodes.filter { !it.startTime.isBefore(start) },
+                        sleepSessions = r.sleepSessions.filter { !it.startTime.isBefore(start) },
+                        now = now
+                    )
+                }
+                val name = "CareCockpit_FHIRLite_${com.shennaitong.carecockpit.core.FileDateFormatter.dayStamp(now, zone)}.json"
+                fhirFile.value = withContext(Dispatchers.IO) { fileExportService.writeTextFile(name, fhir) }
+            } catch (e: Exception) {
+                exportError.value = "FHIR-lite 文件生成失败了：${e.localizedMessage ?: e.toString()}"
+            }
+        }
+    }
+
     // 分享纯文本，对应 iOS ShareLink(item: markdown)。
     fun buildShareTextIntent(): Intent = fileExportService.shareText(uiState.value.markdown)
 
@@ -183,6 +255,13 @@ class ReportViewModel @Inject constructor(
     fun buildSharePdfIntent(): Intent? =
         pdfFile.value?.let { fileExportService.shareIntent(it, "application/pdf") }
 
+    // 分享 CSV / FHIR-lite 文件。
+    fun buildShareCsvIntent(): Intent? =
+        csvFile.value?.let { fileExportService.shareIntent(it, "text/csv") }
+
+    fun buildShareFhirIntent(): Intent? =
+        fhirFile.value?.let { fileExportService.shareIntent(it, "application/fhir+json") }
+
     // 关闭导出失败弹窗，对应 iOS alert 的 isPresented 复位。
     fun clearExportError() {
         exportError.value = null
@@ -191,6 +270,8 @@ class ReportViewModel @Inject constructor(
     private fun resetExportFiles() {
         markdownFile.value = null
         pdfFile.value = null
+        csvFile.value = null
+        fhirFile.value = null
     }
 
     // 记录数量摘要文案，逐字对应 iOS recordCountSummary（按范围起始日的零点过滤，睡眠走归日聚合）。

@@ -53,6 +53,7 @@ struct ScorePickerView: View {
                 }
             )
             .accessibilityValue("\(score) 分")
+            .accessibilityLabel(title) // X6：滑块朗读出对应指标名，避免 VoiceOver 只读「滑块」
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment:

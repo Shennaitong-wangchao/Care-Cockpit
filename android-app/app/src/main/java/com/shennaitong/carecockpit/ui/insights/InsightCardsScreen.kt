@@ -27,9 +27,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shennaitong.carecockpit.R
 import com.shennaitong.carecockpit.core.DateRange
 import com.shennaitong.carecockpit.domain.insight.InsightCategory
 import com.shennaitong.carecockpit.ui.components.EmptyStateView
@@ -51,7 +55,7 @@ fun InsightCardsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("自我洞察") }) }
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.insights_title)) }) }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -62,7 +66,7 @@ fun InsightCardsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "这里只根据你的个人记录整理，方便你回看自己，也方便复诊时和医生聊。",
+                text = stringResource(R.string.insights_intro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -84,7 +88,11 @@ fun InsightCardsScreen(
 
             // ---- B2/B3/B5 洞察卡区（无卡片时整块不显示，不硬凑）----
             if (state.cards.isNotEmpty()) {
-                Text("洞察", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.insights_section_header),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() }
+                )
                 state.cards.forEach { card ->
                     InsightCardItem(card = card, onTalkToDoctor = onTalkToDoctor)
                 }
@@ -101,8 +109,8 @@ fun InsightCardsScreen(
             ) {
                 EmptyStateView(
                     icon = Icons.Filled.Insights,
-                    title = "还没有足够的记录",
-                    message = "多记几天，这里会慢慢出现属于你的观察。"
+                    title = stringResource(R.string.insights_empty_title),
+                    message = stringResource(R.string.insights_empty_message)
                 )
             }
         }
@@ -141,9 +149,9 @@ private fun TagFilterSection(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("按标签筛选", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.insights_filter_by_tag), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (selected.isNotEmpty()) {
-                TextButton(onClick = onClear) { Text("清除") }
+                TextButton(onClick = onClear) { Text(stringResource(R.string.insights_clear_filter)) }
             }
         }
         MultiSelectChipGroup(
@@ -176,10 +184,10 @@ private fun InsightCardItem(
             // text 已是模板渲染后的最终文案，直接显示（绝不再拼接其它措辞，守 R5/R6）。
             Text(text = card.text, style = MaterialTheme.typography.bodyLarge)
             if (card.showDoctorExit) {
-                // R7：共现/基线卡必须带醒目转介出口。
+                // R7：共现/基线卡必须带醒目转介出口。无障碍：图标不参与朗读，文字即按钮名。
                 TextButton(onClick = onTalkToDoctor) {
                     Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null)
-                    Text("  和医生聊聊", style = MaterialTheme.typography.labelLarge)
+                    Text("  " + stringResource(R.string.insights_talk_to_doctor), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -197,7 +205,7 @@ private fun MonthlyReviewCard(text: String) {
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("这个月", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.insights_this_month), style = MaterialTheme.typography.titleSmall)
             Text(text = text, style = MaterialTheme.typography.bodyMedium)
         }
     }

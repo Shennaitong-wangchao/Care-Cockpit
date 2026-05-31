@@ -29,8 +29,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: "0.3.3"
-        CURRENT_PROJECT_VERSION: "4"
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "5"
         DEVELOPMENT_TEAM: P56JXVRJM2
     dependencies:
       # 主 App 嵌入 Widget extension。embed 是 copy-files 阶段，主 App target 本身不引用 Widget 代码，
@@ -57,8 +57,8 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: CareCockpitWidget/Info.plist
         TARGETED_DEVICE_FAMILY: "1,2"
-        MARKETING_VERSION: "0.3.3"
-        CURRENT_PROJECT_VERSION: "4"
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "5"
         DEVELOPMENT_TEAM: P56JXVRJM2
         SKIP_INSTALL: YES
   CareCockpitTests:

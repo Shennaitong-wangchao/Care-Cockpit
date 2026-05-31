@@ -1,0 +1,98 @@
+<resources>
+    <string name="app_name">Care Cockpit</string>
+
+    <!-- WS-4.3 Widget descriptions. -->
+    <string name="widget_quick_record_description">Log in one tap: episode / medication / check-in / sleep</string>
+    <string name="widget_crisis_description">When you need help, reach support and emergency in one tap</string>
+
+    <!-- WS-4.4 A5 static shortcuts. -->
+    <string name="shortcut_episode_short">Log episode</string>
+    <string name="shortcut_episode_long">Log an episode</string>
+    <string name="shortcut_medication_short">Log meds</string>
+    <string name="shortcut_medication_long">Log a medication</string>
+    <string name="shortcut_crisis_short">Need help</string>
+    <string name="shortcut_crisis_long">Go to support and emergency</string>
+
+    <!-- ============ X5 Crisis screen (highest compliance priority) ============ -->
+    <string name="crisis_title">Need help</string>
+    <string name="crisis_call_emergency">Call %1$s now</string>
+    <string name="crisis_section_contact">Reach your emergency contact</string>
+    <string name="crisis_contact_fallback_name">Emergency contact</string>
+    <string name="crisis_call_phone">Call</string>
+    <string name="crisis_send_sms">Text</string>
+    <string name="crisis_contact_missing">You haven\'t added an emergency contact number yet. Once you do, you can reach them from here in one tap.</string>
+    <string name="crisis_fill_contact">Add an emergency contact</string>
+    <string name="crisis_section_emergency_info">My emergency info</string>
+    <string name="crisis_edit_emergency_info">Edit emergency info</string>
+    <string name="crisis_emergency_info_empty">You can fill in your history, allergies, current medications, and emergency contact ahead of time. In a crisis, it\'s ready offline for whoever helps you.</string>
+    <string name="crisis_fill_emergency_info">Add emergency info</string>
+    <string name="crisis_section_safety_plan">My safety plan</string>
+    <string name="crisis_safety_plan_empty">A safety plan is what you write down for yourself ahead of time: what you need during an episode, how to settle, and when to reach for help right away.</string>
+    <string name="crisis_build_safety_plan">Create a safety plan</string>
+    <string name="crisis_edit_safety_plan">Edit safety plan</string>
+    <string name="crisis_dial_unavailable">This device can\'t place calls directly. Please reach out manually.</string>
+    <string name="crisis_group_anytime">Anytime</string>
+    <string name="crisis_info_medical_history">History</string>
+    <string name="crisis_info_allergies">Allergies</string>
+    <string name="crisis_info_current_meds">Current medications</string>
+    <string name="crisis_info_emergency_contact">Emergency contact</string>
+
+    <!-- General accessibility / navigation -->
+    <string name="action_back">Back</string>
+    <string name="cd_call_emergency_button">Call emergency services now</string>
+    <string name="cd_emergency_notice">Emergency notice</string>
+
+    <!-- ============ X5 Onboarding + privacy narrative ============ -->
+    <string name="onboarding_purpose_title">What it\'s for</string>
+    <string name="onboarding_purpose_message">It helps you log your anxiety, sleep, medications, and day-to-day ups and downs, then pull them into a clear summary before a visit so you can talk things over with your doctor.</string>
+    <string name="onboarding_boundary_title">Not a replacement for your doctor</string>
+    <string name="onboarding_boundary_message">These records are just for you and your doctor to look over. They aren\'t for diagnosing yourself or changing your medications on your own.</string>
+    <string name="onboarding_privacy_title">Your data stays yours</string>
+    <string name="onboarding_privacy_message">By default it stays offline, with nothing uploaded or tracked, and every record stays on this device. Health data is optional and off by default; once imported it also stays on this device and can be deleted anytime.</string>
+    <string name="onboarding_emergency_title">In an emergency</string>
+    <string name="onboarding_emergency_message">If you have trouble breathing, confusion, can\'t be woken, marked chest pain, or strong urges to harm yourself, please reach a family member or doctor right away, or call emergency services.</string>
+    <string name="onboarding_accept">I understand, let\'s start</string>
+
+    <!-- ============ X5 Self-insights (B bucket) ============ -->
+    <string name="insights_title">Your insights</string>
+    <string name="insights_intro">This is pulled only from your own records, so you can look back on yourself and have something to share at a visit.</string>
+    <string name="insights_section_header">Insights</string>
+    <string name="insights_talk_to_doctor">Talk it over with your doctor</string>
+    <string name="insights_filter_by_tag">Filter by tag</string>
+    <string name="insights_clear_filter">Clear</string>
+    <string name="insights_this_month">This month</string>
+    <string name="insights_empty_title">Not enough records yet</string>
+    <string name="insights_empty_message">Log a few more days and your own observations will start to show up here.</string>
+
+    <!-- ============ X5 Doctor visit packet / report export (C bucket) ============ -->
+    <string name="report_intro">Before a visit, pull your scattered records into a summary you can copy.</string>
+    <string name="report_copy_text">Copy text</string>
+    <string name="report_copied">Copied</string>
+    <string name="report_share_text">Share text</string>
+    <string name="report_redaction_title">Redact before sharing</string>
+    <string name="report_redaction_expand">Expand</string>
+    <string name="report_redaction_collapse">Collapse</string>
+    <string name="report_redaction_hide_medicine">Hide medication names</string>
+    <string name="report_redaction_hide_dose">Hide doses</string>
+    <string name="report_redaction_hide_notes">Hide detailed notes</string>
+    <string name="report_redaction_hide_time">Hide exact times, show dates only</string>
+    <string name="report_redaction_on_note">Some sensitive details are hidden in the export. The original data on your phone stays unchanged.</string>
+    <string name="report_redaction_off_note">A complete record is easier for your doctor to review; whether to redact is up to you.</string>
+    <string name="report_export_markdown">Generate Markdown file</string>
+    <string name="report_share_markdown">Share Markdown file</string>
+    <string name="report_export_pdf">Generate PDF file</string>
+    <string name="report_share_pdf">Share PDF file</string>
+    <string name="report_export_csv">Generate CSV file</string>
+    <string name="report_share_csv">Share CSV file</string>
+    <string name="report_export_fhir">Generate FHIR-lite file</string>
+    <string name="report_share_fhir">Share FHIR-lite file</string>
+    <string name="report_fhir_disclaimer">FHIR-lite is a basic data export only, not a formal medical data exchange.</string>
+    <string name="report_export_failed_title">Export failed</string>
+    <string name="report_export_ok">Got it</string>
+
+    <!-- ============ X5 Medical boundary / emergency fixed copy ============ -->
+    <string name="medical_boundary_notice">This just helps you record and organize how you\'re doing so it\'s easier to talk with your doctor at a visit. It doesn\'t provide diagnosis, prescriptions, or medication advice. Follow your doctor on any medication plan.</string>
+    <string name="urgent_help_notice">If you have trouble breathing, confusion, can\'t be woken, or strong urges to harm yourself, please reach a family member or doctor right away, or call emergency services.</string>
+    <string name="crisis_top_notice">If there\'s immediate danger, call emergency services or your doctor right away. Below is the emergency info you prepared for yourself ahead of time.</string>
+    <string name="privacy_note">Your data stays yours: by default it stays offline, with nothing uploaded or tracked, and every record stays on this device. Health data is optional and off by default; once imported it also stays on this device, is never sent out, and can be deleted anytime.</string>
+</resources>

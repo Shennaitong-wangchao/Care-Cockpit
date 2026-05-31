@@ -46,6 +46,10 @@ final class DataSourceViewModelTests: XCTestCase {
         return container.mainContext
     }
 
+    // 在主 actor 上释放容器：container 在 @MainActor 的 makeContext 里创建并绑定主 actor，
+    // 若在非主 actor 的 tearDown 里释放，SwiftData 内存后端偶发 teardown SIGSEGV（flaky）。
+    // 用 @MainActor tearDown 保证释放点与创建点同 actor。
+    @MainActor
     override func tearDown() {
         retainedContainer = nil
         super.tearDown()

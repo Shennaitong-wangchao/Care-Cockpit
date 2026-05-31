@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -51,6 +52,7 @@ fun ScorePickerView(
         }
 
         // value 用连续浮点，steps=9 让 0..10 共 11 个离散刻度，松手即吸附。
+        // 无障碍：滑块带上标题做 contentDescription，TalkBack 才知道这是哪一项评分（仅文字数字不够）。
         Slider(
             value = score.toFloat(),
             onValueChange = { onScoreChange(it.roundToInt().coerceIn(0, 10)) },
@@ -58,7 +60,10 @@ fun ScorePickerView(
             steps = 9,
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics { stateDescription = "$score 分" }
+                .semantics {
+                    contentDescription = title
+                    stateDescription = "$score 分"
+                }
         )
     }
 }

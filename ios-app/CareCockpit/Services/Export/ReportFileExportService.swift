@@ -10,6 +10,22 @@ enum ReportFileExportService {
         return fileURL
     }
 
+    // C6：CSV 结构化记录导出文件（与 Markdown/PDF 同一命名规范，走同一临时目录分享）。
+    static func writeCSVFile(csv: String, now: Date = Date()) throws -> URL {
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("CareCockpit_Records_\(FileDateFormatter.dayStamp(from: now)).csv")
+        try Data(csv.utf8).write(to: fileURL, options: [.atomic])
+        return fileURL
+    }
+
+    // C6：FHIR-lite Observation Bundle 导出文件（标注非正式医疗交换，见 FHIRLiteExportService）。
+    static func writeFHIRFile(json: String, now: Date = Date()) throws -> URL {
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("CareCockpit_FHIRLite_\(FileDateFormatter.dayStamp(from: now)).json")
+        try Data(json.utf8).write(to: fileURL, options: [.atomic])
+        return fileURL
+    }
+
     static func writePDFFile(markdown: String, now: Date = Date()) throws -> URL {
         let fileURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("CareCockpit_DoctorVisitPacket_\(FileDateFormatter.dayStamp(from: now)).pdf")

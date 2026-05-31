@@ -81,7 +81,7 @@ struct CrisisView: View {
     private var emergencyActions: some View {
         VStack(spacing: Spacing.md) {
             crisisButton(
-                title: "立即拨打\(AppConstants.emergencyServiceLabel)",
+                title: String(localized: "立即拨打\(AppConstants.emergencyServiceLabel)", comment: "危机界面置顶急救按钮"),
                 systemImage: "phone.fill",
                 tint: DesignTokens.Colors.error
             ) {
@@ -94,15 +94,15 @@ struct CrisisView: View {
     @ViewBuilder
     private var contactSection: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            sectionTitle("联系信任的人")
+            sectionTitle(String(localized: "联系信任的人", comment: "危机界面分区标题"))
             if hasContact {
-                Text(contactName.isEmpty ? "紧急联系人" : contactName)
+                Text(contactName.isEmpty ? String(localized: "紧急联系人", comment: "未填联系人姓名时的占位") : contactName)
                     .font(.title3.weight(.semibold))
                 HStack(spacing: Spacing.md) {
-                    crisisButton(title: "打电话", systemImage: "phone.fill", tint: DesignTokens.Colors.success) {
+                    crisisButton(title: String(localized: "打电话", comment: "拨打联系人按钮"), systemImage: "phone.fill", tint: DesignTokens.Colors.success) {
                         perform(CrisisDialService.callAction(phone: contactPhone))
                     }
-                    crisisButton(title: "发短信", systemImage: "message.fill", tint: DesignTokens.Colors.Light.accent) {
+                    crisisButton(title: String(localized: "发短信", comment: "给联系人发短信按钮"), systemImage: "message.fill", tint: DesignTokens.Colors.Light.accent) {
                         perform(CrisisDialService.messageAction(phone: contactPhone))
                     }
                 }
@@ -130,7 +130,7 @@ struct CrisisView: View {
     private var safetyCardsSection: some View {
         if !sortedCards.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.md) {
-                sectionTitle("我的安全计划")
+                sectionTitle(String(localized: "我的安全计划", comment: "危机界面分区标题"))
                 ForEach(sortedCards) { card in
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         if !card.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -160,7 +160,7 @@ struct CrisisView: View {
     // MARK: - grounding 引导（固定步骤，中性、不诊断）
     private var groundingSection: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            sectionTitle("先陪自己几分钟")
+            sectionTitle(String(localized: "先陪自己几分钟", comment: "危机界面 grounding 分区标题"))
             ForEach(Array(Self.groundingSteps.enumerated()), id: \.offset) { index, step in
                 HStack(alignment: .top, spacing: Spacing.md) {
                     Text("\(index + 1)")
@@ -171,6 +171,9 @@ struct CrisisView: View {
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                // VoiceOver 合并「第 N 步 + 内容」为一句，避免数字与文本割裂朗读。
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(Text(String(localized: "第 \(index + 1) 步", comment: "grounding 步骤序号无障碍标签")) + Text("，") + Text(step))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -184,10 +187,10 @@ struct CrisisView: View {
     private var emergencyInfoSection: some View {
         if let infoCard {
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                sectionTitle("离线急救信息")
-                infoRow("病史", infoCard.medicalHistory)
-                infoRow("过敏", infoCard.allergies)
-                infoRow("当前用药", infoCard.currentMedications)
+                sectionTitle(String(localized: "离线急救信息", comment: "危机界面离线急救信息分区标题"))
+                infoRow(String(localized: "病史", comment: "急救信息：病史"), infoCard.medicalHistory)
+                infoRow(String(localized: "过敏", comment: "急救信息：过敏"), infoCard.allergies)
+                infoRow(String(localized: "当前用药", comment: "急救信息：当前用药"), infoCard.currentMedications)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.md)
@@ -247,12 +250,12 @@ struct CrisisView: View {
         }
     }
 
-    // 固定 grounding 步骤：中性陈述，不诊断、不替用户决策（R5）。
+    // 固定 grounding 步骤：中性陈述，不诊断、不替用户决策（R5）。X5：走 String Catalog 双语。
     static let groundingSteps = [
-        "慢慢把气呼出去，比吸气更长一点，重复几次。",
-        "说出你现在看到的 5 样东西。",
-        "用手摸一个稳定的、凉一点的东西，感受它。",
-        "如果可以，联系一个你信任的人，告诉对方你需要陪伴。"
+        String(localized: "慢慢把气呼出去，比吸气更长一点，重复几次。", comment: "grounding 步骤1"),
+        String(localized: "说出你现在看到的 5 样东西。", comment: "grounding 步骤2"),
+        String(localized: "用手摸一个稳定的、凉一点的东西，感受它。", comment: "grounding 步骤3"),
+        String(localized: "如果可以，联系一个你信任的人，告诉对方你需要陪伴。", comment: "grounding 步骤4")
     ]
 }
 

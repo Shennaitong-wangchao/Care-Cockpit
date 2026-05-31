@@ -68,6 +68,7 @@ struct InsightCardView: View {
                 } label: {
                     Label("和医生聊聊", systemImage: "stethoscope")
                         .font(.callout.weight(.medium))
+                        .frame(minHeight: 44) // X6：满足最小 44pt 触达
                 }
                 .buttonStyle(.bordered)
                 .tint(.accentColor)
@@ -78,6 +79,8 @@ struct InsightCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(uiColor: .secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: DesignTokens.CornerRadius.sm, style: .continuous))
+        // X6：整卡合并为一个无障碍元素，VoiceOver 连读「分类 + 内容」，转介按钮单独可点。
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(card.categoryLabel) + Text("。") + Text(card.text))
     }
 }

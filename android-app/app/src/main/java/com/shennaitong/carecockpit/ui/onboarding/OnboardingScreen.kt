@@ -26,9 +26,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.shennaitong.carecockpit.R
 
 /**
  * 启动引导，对应 iOS OnboardingView。
@@ -40,27 +44,27 @@ fun OnboardingScreen(
     onAccept: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 三页内容，文案逐字保留 iOS 原文。
+    // 三页内容，文案外置 strings.xml（X5 双语）。
     val pages = listOf(
         OnboardingPageData(
             icon = Icons.Filled.Favorite,
-            title = "用来做什么",
-            message = "帮你记录每天的焦虑、睡眠、用药和状态起伏，复诊前一键整理成清晰的备忘，方便和医生沟通。"
+            title = stringResource(R.string.onboarding_purpose_title),
+            message = stringResource(R.string.onboarding_purpose_message)
         ),
         OnboardingPageData(
             icon = Icons.Filled.MedicalServices,
-            title = "不能替代医生",
-            message = "这里的记录只供你和医生参考，不能用来自己诊断病情或调整用药。"
+            title = stringResource(R.string.onboarding_boundary_title),
+            message = stringResource(R.string.onboarding_boundary_message)
         ),
         OnboardingPageData(
             icon = Icons.Filled.Lock,
-            title = "数据主权在你",
-            message = "默认不联网、不上传、不统计，所有记录都存在你这台设备上。健康数据可选接入、默认关闭，导入后同样只存本机、随时可删。"
+            title = stringResource(R.string.onboarding_privacy_title),
+            message = stringResource(R.string.onboarding_privacy_message)
         ),
         OnboardingPageData(
             icon = Icons.Filled.Shield,
-            title = "紧急情况",
-            message = "如果出现呼吸困难、意识混乱、叫不醒、胸痛明显、强烈自伤冲动等情况，请马上联系家人、医生或拨打急救电话。"
+            title = stringResource(R.string.onboarding_emergency_title),
+            message = stringResource(R.string.onboarding_emergency_message)
         )
     )
 
@@ -110,7 +114,7 @@ fun OnboardingScreen(
                 .padding(16.dp)
         ) {
             Text(
-                text = "我理解并开始使用",
+                text = stringResource(R.string.onboarding_accept),
                 style = MaterialTheme.typography.titleMedium
             )
         }
@@ -147,7 +151,9 @@ private fun OnboardingPage(page: OnboardingPageData) {
             text = page.title,
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 22.dp)
+            modifier = Modifier
+                .padding(top = 22.dp)
+                .semantics { heading() }
         )
         Text(
             text = page.message,

@@ -12,4 +12,87 @@
     <string name="shortcut_medication_long">记一次用药</string>
     <string name="shortcut_crisis_short">需要帮助</string>
     <string name="shortcut_crisis_long">直达求助与急救</string>
+
+    <!-- ============ X5 危机界面（D，最高合规优先：R7 急救置顶 / R5 不诊断 / R12 降级）============ -->
+    <string name="crisis_title">需要帮助</string>
+    <string name="crisis_call_emergency">立即拨打 %1$s</string>
+    <string name="crisis_section_contact">联系紧急联系人</string>
+    <string name="crisis_contact_fallback_name">紧急联系人</string>
+    <string name="crisis_call_phone">打电话</string>
+    <string name="crisis_send_sms">发短信</string>
+    <string name="crisis_contact_missing">你还没填紧急联系人电话。填好后，这里就能一键联系到 ta。</string>
+    <string name="crisis_fill_contact">去填写紧急联系人</string>
+    <string name="crisis_section_emergency_info">我的急救信息</string>
+    <string name="crisis_edit_emergency_info">编辑急救信息</string>
+    <string name="crisis_emergency_info_empty">可以提前填好病史、过敏、当前用药和紧急联系人。危机时不用联网也能给到帮你的人。</string>
+    <string name="crisis_fill_emergency_info">填写急救信息</string>
+    <string name="crisis_section_safety_plan">我的安全计划</string>
+    <string name="crisis_safety_plan_empty">安全计划是你提前为自己写下的：发作时需要什么、怎么安抚、什么时候要立刻求助。</string>
+    <string name="crisis_build_safety_plan">建立安全计划</string>
+    <string name="crisis_edit_safety_plan">编辑安全计划</string>
+    <string name="crisis_dial_unavailable">这台设备好像不能直接拨号，请手动联系。</string>
+    <string name="crisis_group_anytime">随时</string>
+    <string name="crisis_info_medical_history">病史</string>
+    <string name="crisis_info_allergies">过敏</string>
+    <string name="crisis_info_current_meds">当前用药</string>
+    <string name="crisis_info_emergency_contact">紧急联系人</string>
+
+    <!-- 通用无障碍/导航 -->
+    <string name="action_back">返回</string>
+    <string name="cd_call_emergency_button">立即拨打急救电话</string>
+    <string name="cd_emergency_notice">紧急提示</string>
+
+    <!-- ============ X5 启动引导 + 隐私叙事（R5 不诊断 / X1 数据主权）============ -->
+    <string name="onboarding_purpose_title">用来做什么</string>
+    <string name="onboarding_purpose_message">帮你记录每天的焦虑、睡眠、用药和状态起伏，复诊前一键整理成清晰的备忘，方便和医生沟通。</string>
+    <string name="onboarding_boundary_title">不能替代医生</string>
+    <string name="onboarding_boundary_message">这里的记录只供你和医生参考，不能用来自己诊断病情或调整用药。</string>
+    <string name="onboarding_privacy_title">数据主权在你</string>
+    <string name="onboarding_privacy_message">默认不联网、不上传、不统计，所有记录都存在你这台设备上。健康数据可选接入、默认关闭，导入后同样只存本机、随时可删。</string>
+    <string name="onboarding_emergency_title">紧急情况</string>
+    <string name="onboarding_emergency_message">如果出现呼吸困难、意识混乱、叫不醒、胸痛明显、强烈自伤冲动等情况，请马上联系家人、医生或拨打急救电话。</string>
+    <string name="onboarding_accept">我理解并开始使用</string>
+
+    <!-- ============ X5 自我洞察（B 桶，R5/R6/R7）============ -->
+    <string name="insights_title">自我洞察</string>
+    <string name="insights_intro">这里只根据你的个人记录整理，方便你回看自己，也方便复诊时和医生聊。</string>
+    <string name="insights_section_header">洞察</string>
+    <string name="insights_talk_to_doctor">和医生聊聊</string>
+    <string name="insights_filter_by_tag">按标签筛选</string>
+    <string name="insights_clear_filter">清除</string>
+    <string name="insights_this_month">这个月</string>
+    <string name="insights_empty_title">还没有足够的记录</string>
+    <string name="insights_empty_message">多记几天，这里会慢慢出现属于你的观察。</string>
+
+    <!-- ============ X5 复查包 / 报告导出（C 桶，R5）============ -->
+    <string name="report_intro">复查前，把零散记录整理成一份可复制的摘要。</string>
+    <string name="report_copy_text">复制文本</string>
+    <string name="report_copied">已复制</string>
+    <string name="report_share_text">分享文本</string>
+    <string name="report_redaction_title">分享前脱敏</string>
+    <string name="report_redaction_expand">展开</string>
+    <string name="report_redaction_collapse">收起</string>
+    <string name="report_redaction_hide_medicine">隐藏具体药名</string>
+    <string name="report_redaction_hide_dose">隐藏剂量</string>
+    <string name="report_redaction_hide_notes">隐藏详细备注</string>
+    <string name="report_redaction_hide_time">隐藏具体时间，只显示日期</string>
+    <string name="report_redaction_on_note">导出时会隐藏部分敏感信息，你手机里的原始数据不会变。</string>
+    <string name="report_redaction_off_note">医生复查时看完整记录更方便；脱不脱敏由你决定。</string>
+    <string name="report_export_markdown">生成 Markdown 文件</string>
+    <string name="report_share_markdown">分享 Markdown 文件</string>
+    <string name="report_export_pdf">生成 PDF 文件</string>
+    <string name="report_share_pdf">分享 PDF 文件</string>
+    <string name="report_export_csv">生成 CSV 文件</string>
+    <string name="report_share_csv">分享 CSV 文件</string>
+    <string name="report_export_fhir">生成 FHIR-lite 文件</string>
+    <string name="report_share_fhir">分享 FHIR-lite 文件</string>
+    <string name="report_fhir_disclaimer">FHIR-lite 仅是基础数据导出，非正式医疗数据交换。</string>
+    <string name="report_export_failed_title">导出失败</string>
+    <string name="report_export_ok">知道了</string>
+
+    <!-- ============ X5 医疗边界 / 急救固定文案（与 AppConstants 对齐，R5/R6/R7）============ -->
+    <string name="medical_boundary_notice">这里只帮你记录和整理状态，方便复查时和医生沟通，不提供诊断、处方或用药建议。具体用药方案请听医生的。</string>
+    <string name="urgent_help_notice">如果出现呼吸困难、意识混乱、叫不醒、强烈自伤冲动等情况，请马上联系家人、医生或拨打急救电话。</string>
+    <string name="crisis_top_notice">如果有紧急危险，请立刻拨打急救电话或联系医生。下面是你提前为自己准备的应急信息。</string>
+    <string name="privacy_note">数据主权在你：默认不联网、不上传、不统计，所有记录都存在你这台设备上。健康数据可选接入、默认关闭，导入后同样只存本机、绝不外传，随时可以删除。</string>
 </resources>

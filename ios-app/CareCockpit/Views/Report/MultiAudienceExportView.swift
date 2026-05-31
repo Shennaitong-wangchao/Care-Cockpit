@@ -97,6 +97,8 @@ struct MultiAudienceExportView: View {
                     }
                     .buttonStyle(.bordered)
                 }
+
+                structuredExportSection
             }
             .padding()
         }
@@ -107,6 +109,47 @@ struct MultiAudienceExportView: View {
             copied = false
         }
         .onChange(of: redactionLevel) { copied = false }
+    }
+
+    // C6 结构化导出：CSV（表格软件）+ FHIR-lite（非正式医疗数据交换）。
+    // 走 AD4 管线的兄弟格式，导出全量原始记录，不受脱敏档位影响（面向「自己导出」）。
+    private var csv: String {
+        CSVExportService.export(
+            checkIns: checkIns, episodes: episodes, medications: medications,
+            frictions: frictions, sleepSessions: sleepSessions
+        )
+    }
+
+    private var fhirJSON: String {
+        FHIRLiteExportService.export(checkIns: checkIns, sleepSessions: sleepSessions)
+    }
+
+    @ViewBuilder
+    private var structuredExportSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            Text("结构化导出")
+                .font(.subheadline.weight(.medium))
+            Text("CSV 适合用表格软件打开；FHIR-lite 是基础 Observation 映射，仅供个人导出，不是正式医疗数据交换。两种都导出你记录的原始数据。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            HStack {
+                ShareLink(
+                    item: csv,
+                    preview: SharePreview("记录 CSV")
+                ) {
+                    Label("导出 CSV", systemImage: "tablecells")
+                }
+                .buttonStyle(.bordered)
+
+                ShareLink(
+                    item: fhirJSON,
+                    preview: SharePreview("FHIR-lite JSON")
+                ) {
+                    Label("导出 FHIR-lite", systemImage: "doc.text")
+                }
+                .buttonStyle(.bordered)
+            }
+        }
     }
 
     private var redactionHint: String {

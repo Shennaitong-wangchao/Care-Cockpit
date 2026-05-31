@@ -44,10 +44,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shennaitong.carecockpit.R
 import com.shennaitong.carecockpit.core.DateRange
 import com.shennaitong.carecockpit.core.ExportRedactionOptions
 import com.shennaitong.carecockpit.ui.review.WeeklyReviewScreen
@@ -139,9 +141,13 @@ fun ReportScreen(
                         },
                         onExportMarkdown = viewModel::exportMarkdown,
                         onExportPdf = viewModel::exportPdf,
+                        onExportCsv = viewModel::exportCsv,
+                        onExportFhir = viewModel::exportFhir,
                         buildShareTextIntent = viewModel::buildShareTextIntent,
                         buildShareMarkdownIntent = viewModel::buildShareMarkdownIntent,
                         buildSharePdfIntent = viewModel::buildSharePdfIntent,
+                        buildShareCsvIntent = viewModel::buildShareCsvIntent,
+                        buildShareFhirIntent = viewModel::buildShareFhirIntent,
                         onDismissExportError = viewModel::clearExportError
                     )
                     // 趋势页（对应 iOS TrendsView），复用已迁移的 TrendsScreen。
@@ -172,9 +178,13 @@ private fun ReportContent(
     onToggleHideExactTime: (Boolean) -> Unit,
     onExportMarkdown: () -> Unit,
     onExportPdf: () -> Unit,
+    onExportCsv: () -> Unit,
+    onExportFhir: () -> Unit,
     buildShareTextIntent: () -> Intent,
     buildShareMarkdownIntent: () -> Intent?,
     buildSharePdfIntent: () -> Intent?,
+    buildShareCsvIntent: () -> Intent?,
+    buildShareFhirIntent: () -> Intent?,
     onDismissExportError: () -> Unit
 ) {
     val context = LocalContext.current
@@ -192,9 +202,9 @@ private fun ReportContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 引导语，逐字对应 iOS。
+        // 引导语，外置 strings.xml。
         Text(
-            text = "复查前，把零散记录整理成一份可复制的摘要。",
+            text = stringResource(R.string.report_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -240,16 +250,16 @@ private fun ReportContent(
                     contentDescription = null
                 )
                 Text(
-                    text = if (copied) "已复制" else "复制文本",
+                    text = if (copied) stringResource(R.string.report_copied) else stringResource(R.string.report_copy_text),
                     modifier = Modifier.padding(start = 8.dp)
                 )
             }
             OutlinedButton(onClick = {
                 // 对应 iOS ShareLink(item: markdown)。
-                context.startActivity(Intent.createChooser(buildShareTextIntent(), "分享文本"))
+                context.startActivity(Intent.createChooser(buildShareTextIntent(), context.getString(R.string.report_share_text)))
             }) {
                 Icon(Icons.Filled.Share, contentDescription = null)
-                Text(text = "分享文本", modifier = Modifier.padding(start = 8.dp))
+                Text(text = stringResource(R.string.report_share_text), modifier = Modifier.padding(start = 8.dp))
             }
         }
 
@@ -257,10 +267,16 @@ private fun ReportContent(
         ExportFilesSection(
             hasMarkdownFile = state.markdownFile != null,
             hasPdfFile = state.pdfFile != null,
+            hasCsvFile = state.csvFile != null,
+            hasFhirFile = state.fhirFile != null,
             onExportMarkdown = onExportMarkdown,
             onExportPdf = onExportPdf,
+            onExportCsv = onExportCsv,
+            onExportFhir = onExportFhir,
             buildShareMarkdownIntent = buildShareMarkdownIntent,
-            buildSharePdfIntent = buildSharePdfIntent
+            buildSharePdfIntent = buildSharePdfIntent,
+            buildShareCsvIntent = buildShareCsvIntent,
+            buildShareFhirIntent = buildShareFhirIntent
         )
     }
 
@@ -268,10 +284,10 @@ private fun ReportContent(
     state.exportErrorMessage?.let { message ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = onDismissExportError,
-            title = { Text("导出失败") },
+            title = { Text(stringResource(R.string.report_export_failed_title)) },
             text = { Text(message) },
             confirmButton = {
-                TextButton(onClick = onDismissExportError) { Text("知道了") }
+                TextButton(onClick = onDismissExportError) { Text(stringResource(R.string.report_export_ok)) }
             }
         )
     }
@@ -308,14 +324,14 @@ private fun RedactionDisclosure(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "分享前脱敏",
+                text = stringResource(R.string.report_redaction_title),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = 8.dp)
             )
             Text(
-                text = if (expanded) "收起" else "展开",
+                text = if (expanded) stringResource(R.string.report_redaction_collapse) else stringResource(R.string.report_redaction_expand),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -323,16 +339,16 @@ private fun RedactionDisclosure(
 
         if (expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                RedactionToggleRow("隐藏具体药名", options.hidesMedicineName, onToggleHideMedicineName)
-                RedactionToggleRow("隐藏剂量", options.hidesDose, onToggleHideDose)
-                RedactionToggleRow("隐藏详细备注", options.hidesDetailedNotes, onToggleHideDetailedNotes)
-                RedactionToggleRow("隐藏具体时间，只显示日期", options.hidesExactTime, onToggleHideExactTime)
-                // 说明文案随是否脱敏切换，逐字对应 iOS。
+                RedactionToggleRow(stringResource(R.string.report_redaction_hide_medicine), options.hidesMedicineName, onToggleHideMedicineName)
+                RedactionToggleRow(stringResource(R.string.report_redaction_hide_dose), options.hidesDose, onToggleHideDose)
+                RedactionToggleRow(stringResource(R.string.report_redaction_hide_notes), options.hidesDetailedNotes, onToggleHideDetailedNotes)
+                RedactionToggleRow(stringResource(R.string.report_redaction_hide_time), options.hidesExactTime, onToggleHideExactTime)
+                // 说明文案随是否脱敏切换，外置 strings.xml。
                 Text(
                     text = if (options.isRedacted) {
-                        "导出时会隐藏部分敏感信息，你手机里的原始数据不会变。"
+                        stringResource(R.string.report_redaction_on_note)
                     } else {
-                        "医生复查时看完整记录更方便；脱不脱敏由你决定。"
+                        stringResource(R.string.report_redaction_off_note)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -368,10 +384,16 @@ private fun RedactionToggleRow(
 private fun ExportFilesSection(
     hasMarkdownFile: Boolean,
     hasPdfFile: Boolean,
+    hasCsvFile: Boolean,
+    hasFhirFile: Boolean,
     onExportMarkdown: () -> Unit,
     onExportPdf: () -> Unit,
+    onExportCsv: () -> Unit,
+    onExportFhir: () -> Unit,
     buildShareMarkdownIntent: () -> Intent?,
-    buildSharePdfIntent: () -> Intent?
+    buildSharePdfIntent: () -> Intent?,
+    buildShareCsvIntent: () -> Intent?,
+    buildShareFhirIntent: () -> Intent?
 ) {
     val context = LocalContext.current
 
@@ -382,45 +404,88 @@ private fun ExportFilesSection(
         // 生成 Markdown 文件。
         OutlinedButton(onClick = onExportMarkdown, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.Description, contentDescription = null)
-            Text(text = "生成 Markdown 文件", modifier = Modifier.padding(start = 8.dp))
+            Text(text = stringResource(R.string.report_export_markdown), modifier = Modifier.padding(start = 8.dp))
         }
         // 生成成功后才出现：分享 Markdown 文件。
         if (hasMarkdownFile) {
             OutlinedButton(
                 onClick = {
                     buildShareMarkdownIntent()?.let {
-                        context.startActivity(Intent.createChooser(it, "分享 Markdown 文件"))
+                        context.startActivity(Intent.createChooser(it, context.getString(R.string.report_share_markdown)))
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Filled.Share, contentDescription = null)
-                Text(text = "分享 Markdown 文件", modifier = Modifier.padding(start = 8.dp))
+                Text(text = stringResource(R.string.report_share_markdown), modifier = Modifier.padding(start = 8.dp))
             }
         }
 
         // 生成 PDF 文件。
         OutlinedButton(onClick = onExportPdf, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.PictureAsPdf, contentDescription = null)
-            Text(text = "生成 PDF 文件", modifier = Modifier.padding(start = 8.dp))
+            Text(text = stringResource(R.string.report_export_pdf), modifier = Modifier.padding(start = 8.dp))
         }
         // 生成成功后才出现：分享 PDF 文件。
         if (hasPdfFile) {
             OutlinedButton(
                 onClick = {
                     buildSharePdfIntent()?.let {
-                        context.startActivity(Intent.createChooser(it, "分享 PDF 文件"))
+                        context.startActivity(Intent.createChooser(it, context.getString(R.string.report_share_pdf)))
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Filled.Share, contentDescription = null)
-                Text(text = "分享 PDF 文件", modifier = Modifier.padding(start = 8.dp))
+                Text(text = stringResource(R.string.report_share_pdf), modifier = Modifier.padding(start = 8.dp))
             }
         }
+
+        // C6 生成 CSV 文件（结构化记录，逐类分节，可在表格软件打开）。
+        OutlinedButton(onClick = onExportCsv, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.Description, contentDescription = null)
+            Text(text = stringResource(R.string.report_export_csv), modifier = Modifier.padding(start = 8.dp))
+        }
+        if (hasCsvFile) {
+            OutlinedButton(
+                onClick = {
+                    buildShareCsvIntent()?.let {
+                        context.startActivity(Intent.createChooser(it, context.getString(R.string.report_share_csv)))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Filled.Share, contentDescription = null)
+                Text(text = stringResource(R.string.report_share_csv), modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+
+        // C6 生成 FHIR-lite 文件（基础 Observation 资源，非正式医疗数据交换）。
+        OutlinedButton(onClick = onExportFhir, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.Description, contentDescription = null)
+            Text(text = stringResource(R.string.report_export_fhir), modifier = Modifier.padding(start = 8.dp))
+        }
+        if (hasFhirFile) {
+            OutlinedButton(
+                onClick = {
+                    buildShareFhirIntent()?.let {
+                        context.startActivity(Intent.createChooser(it, context.getString(R.string.report_share_fhir)))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Filled.Share, contentDescription = null)
+                Text(text = stringResource(R.string.report_share_fhir), modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+        // FHIR-lite 标注：非正式医疗数据交换，仅个人记录粗略导出参考。
+        Text(
+            text = stringResource(R.string.report_fhir_disclaimer),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
-
 // 趋势页尚未迁移时的占位提示。迁移完成后由 TrendsScreen 替换。
 @Composable
 private fun PlaceholderContent(name: String) {

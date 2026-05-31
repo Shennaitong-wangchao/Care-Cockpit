@@ -2,6 +2,8 @@ package com.shennaitong.carecockpit.di
 
 import com.shennaitong.carecockpit.platform.health.HealthConnectSleepProvider
 import com.shennaitong.carecockpit.platform.health.HealthDataProvider
+import com.shennaitong.carecockpit.platform.voice.SpeechVoiceTranscriber
+import com.shennaitong.carecockpit.platform.voice.VoiceTranscriber
 import com.shennaitong.carecockpit.domain.service.SleepImporter
 import com.shennaitong.carecockpit.domain.service.UnavailableSleepImporter
 import dagger.Binds
@@ -30,4 +32,13 @@ abstract class PlatformModule {
     @Binds
     @Singleton
     abstract fun bindSleepImporter(impl: UnavailableSleepImporter): SleepImporter
+
+    // A3 语音速记转写适配器（WS-4.2 / AD1）。绑定真实 SpeechVoiceTranscriber，
+    // 该实现「自降级」——无识别服务 / 无 RECORD_AUDIO 权限 / 不支持离线时
+    // isAvailable=false、start 安全回调 Error，绝不抛异常（R12）。
+    // 因此直接绑定即可在能力缺失时优雅降级，并能响应运行时权限变化。
+    // NoopVoiceTranscriber 仍保留在代码库，作为单测与极端兜底的降级实现。
+    @Binds
+    @Singleton
+    abstract fun bindVoiceTranscriber(impl: SpeechVoiceTranscriber): VoiceTranscriber
 }

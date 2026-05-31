@@ -18,20 +18,25 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shennaitong.carecockpit.ui.navigation.Routes
 
 // 记录模块首页的入口卡片数据模型：标题、副标题、图标、点击后导航到的路由。
@@ -44,6 +49,13 @@ private data class RecordEntry(
 
 // 5 类记录 + 药房的入口列表。文案逐字保留 iOS 原文（RecordsHomeView + MedicationLogListView 的药房入口）。
 private val recordEntries: List<RecordEntry> = listOf(
+    // A3 语音速记入口（降摩擦）：按住说话，设备端转写，确认才落库。置顶方便难受时快速记一笔。
+    RecordEntry(
+        title = "语音速记",
+        subtitle = "按住说话，本机转写，不上传",
+        icon = Icons.Filled.Mic,
+        route = Routes.VOICE_QUICK_NOTE
+    ),
     RecordEntry(
         title = "焦虑/惊恐发作记录",
         subtitle = "快速点选症状、触发因素和缓解方式",
@@ -92,8 +104,11 @@ private val recordEntries: List<RecordEntry> = listOf(
 @Composable
 fun RecordsHomeScreen(
     onNavigate: (route: String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    quickRecordViewModel: QuickRecordViewModel = hiltViewModel()
 ) {
+    val quickState by quickRecordViewModel.uiState.collectAsStateWithLifecycle()
+
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -116,6 +131,18 @@ fun RecordsHomeScreen(
                 )
             }
 
+            // A7 事后补录：难受时只点一下，先落一笔最小合法记录，事后在对应列表里编辑补细节。
+            // 对应 iOS RecordsHomeView「快速补录」Section（QuickRecordService）。
+            item {
+                QuickRecordSection(
+                    message = quickState.message,
+                    failed = quickState.failed,
+                    onQuickEpisode = quickRecordViewModel::quickSaveAnxietyEpisode,
+                    onQuickMedication = quickRecordViewModel::quickSaveMedicationLog,
+                    onQuickCheckIn = quickRecordViewModel::quickSaveDailyCheckIn
+                )
+            }
+
             // 入口卡片列表。
             items(recordEntries, key = { it.route }) { entry ->
                 RecordEntryRow(
@@ -123,6 +150,45 @@ fun RecordsHomeScreen(
                     onClick = { onNavigate(entry.route) }
                 )
             }
+        }
+    }
+}
+
+// A7 快速补录区：一句引导 + 三个一键补录按钮 + 操作反馈。文案逐字对齐 iOS。
+@Composable
+private fun QuickRecordSection(
+    message: String?,
+    failed: Boolean,
+    onQuickEpisode: () -> Unit,
+    onQuickMedication: () -> Unit,
+    onQuickCheckIn: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "快速补录",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = "难受时先点一下，记下「发生了」，细节晚点再补。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(onClick = onQuickEpisode, modifier = Modifier.fillMaxWidth()) {
+            Text("一键记一次发作")
+        }
+        OutlinedButton(onClick = onQuickMedication, modifier = Modifier.fillMaxWidth()) {
+            Text("一键记一次用药")
+        }
+        OutlinedButton(onClick = onQuickCheckIn, modifier = Modifier.fillMaxWidth()) {
+            Text("一键记今日状态")
+        }
+        if (message != null) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

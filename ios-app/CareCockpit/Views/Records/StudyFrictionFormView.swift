@@ -11,8 +11,8 @@ struct StudyFrictionFormView: View {
     private let frictionOptions = ["不知道学什么", "任务太大", "题太难", "害怕落后", "身体困", "情绪堵住", "桌面太乱", "药后乏力", "手机分心", "其他"]
     private let minimumStepOptions = ["只打开书", "只写标题", "只做一道选择题", "只整理明天计划", "只休息不判罪"]
 
-    init(existingLog: StudyFrictionLog? = nil) {
-        _viewModel = State(initialValue: StudyFrictionFormViewModel(existingLog: existingLog))
+    init(existingLog: StudyFrictionLog? = nil, recentLogs: [StudyFrictionLog] = []) {
+        _viewModel = State(initialValue: StudyFrictionFormViewModel(existingLog: existingLog, recentLogs: recentLogs))
     }
 
     var body: some View {

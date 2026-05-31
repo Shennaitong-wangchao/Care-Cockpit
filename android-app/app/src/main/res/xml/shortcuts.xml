@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  WS-4.4 A5：静态快捷方式（长按 App 图标弹出）。
+  平台 Assistant（Google Assistant App Actions）支持弱或不可用时，这是稳定的降级入口（R12）。
+  每个快捷方式通过 carecockpit:// 深链复用 App 内已有的记录表单 / 危机界面，行为与 Widget 一致（R9）。
+  targetClass 显式指向 MainActivity；targetPackage 用占位 ${applicationId}，由 manifest 合并替换。
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 记一次发作（最高频快记）。 -->
+    <shortcut
+        android:shortcutId="record_episode"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_episode_short"
+        android:shortcutLongLabel="@string/shortcut_episode_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="carecockpit://record/episode"
+            android:targetPackage="${applicationId}"
+            android:targetClass="com.shennaitong.carecockpit.MainActivity" />
+    </shortcut>
+
+    <!-- 记一次用药。 -->
+    <shortcut
+        android:shortcutId="record_medication"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_medication_short"
+        android:shortcutLongLabel="@string/shortcut_medication_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="carecockpit://record/medication"
+            android:targetPackage="${applicationId}"
+            android:targetClass="com.shennaitong.carecockpit.MainActivity" />
+    </shortcut>
+
+    <!-- 直达危机界面（守 R7：把求助/急救放在最快的入口）。 -->
+    <shortcut
+        android:shortcutId="crisis"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_crisis_short"
+        android:shortcutLongLabel="@string/shortcut_crisis_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="carecockpit://crisis"
+            android:targetPackage="${applicationId}"
+            android:targetClass="com.shennaitong.carecockpit.MainActivity" />
+    </shortcut>
+</shortcuts>

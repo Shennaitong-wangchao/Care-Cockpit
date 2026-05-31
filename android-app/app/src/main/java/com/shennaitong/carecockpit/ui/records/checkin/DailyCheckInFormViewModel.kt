@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shennaitong.carecockpit.data.repository.CareCockpitRepository
 import com.shennaitong.carecockpit.domain.model.DailyCheckIn
+import com.shennaitong.carecockpit.domain.smartdefaults.SmartDefaultsService
 import com.shennaitong.carecockpit.domain.validation.DailyCheckInValidator
 import com.shennaitong.carecockpit.domain.validation.ValidationMessage
 import com.shennaitong.carecockpit.domain.validation.ValidationSeverity
@@ -96,6 +97,32 @@ class DailyCheckInFormViewModel @Inject constructor(
             }
         }
         // 新增模式直接使用 UiState 默认值（与 iOS init 默认值一致）。
+        if (targetId == null) {
+            applySmartDefaults()
+        }
+    }
+
+    // A6：新增时按最近历史均值预填各分数（纯逻辑在 SmartDefaultsService）。逐项对齐 iOS init。
+    // 分数仅作输入起点，不驱动行为建议（R8）。无历史时回退中性默认（5 / 7 小时）。
+    // init 只在表单初始化时跑一次（此时用户尚未输入），新增表单直接以均值填充；编辑模式不套用。
+    // bodyStatus 不在均值范围内（保持「未填写」），与 iOS 一致。
+    private fun applySmartDefaults() {
+        viewModelScope.launch {
+            // 历史按日期降序传入（最近在前），与 iOS recentCheckIns 口径一致。
+            val recent = repository.getCheckIns().sortedByDescending { it.date }
+            val defaults = SmartDefaultsService.checkInDefaults(recent)
+            _uiState.update { state ->
+                if (!state.isNew) return@update state
+                state.copy(
+                    moodScore = defaults.moodScore,
+                    anxietyScore = defaults.anxietyScore,
+                    energyScore = defaults.energyScore,
+                    sleepHours = defaults.sleepHours,
+                    sleepQuality = defaults.sleepQuality,
+                    startupDifficulty = defaults.startupDifficulty
+                )
+            }
+        }
     }
 
     fun onDateChange(value: Instant) = _uiState.update { it.copy(date = value) }

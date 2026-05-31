@@ -18,12 +18,16 @@ final class MedicationLogFormViewModel {
 
     private let existingLog: MedicationLog?
 
-    init(existingLog: MedicationLog? = nil) {
+    init(existingLog: MedicationLog? = nil, recentLogs: [MedicationLog] = [], now: Date = Date()) {
         self.existingLog = existingLog
-        self.time = existingLog?.time ?? Date()
-        self.medicineName = existingLog?.medicineName ?? ""
-        self.doseText = existingLog?.doseText ?? "按医嘱"
-        self.reason = existingLog?.reason ?? "医生安排"
+        // 新建时按时间/上次输入预填智能默认值（A6）；编辑时一律用既有值，不覆盖。
+        let defaults: SmartDefaultsService.MedicationDefaults? = existingLog == nil
+            ? SmartDefaultsService.medicationDefaults(recentLogs: recentLogs, now: now)
+            : nil
+        self.time = existingLog?.time ?? now
+        self.medicineName = existingLog?.medicineName ?? defaults?.medicineName ?? ""
+        self.doseText = existingLog?.doseText ?? defaults?.doseText ?? "按医嘱"
+        self.reason = existingLog?.reason ?? defaults?.reason ?? "医生安排"
         self.effectOnsetMinutesText = existingLog?.effectOnsetMinutes.map(String.init) ?? ""
         self.sedationLevel = existingLog?.sedationLevel ?? 0
         self.sedationDurationHoursText = existingLog?.sedationDurationHours.map { String(format: "%.1f", $0) } ?? ""

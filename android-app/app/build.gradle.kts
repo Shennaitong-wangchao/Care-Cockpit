@@ -99,6 +99,11 @@ dependencies {
     // Health Connect 客户端（A1 睡眠自动填充）。仅读睡眠，绝不写健康库（R1/R2）。
     implementation(libs.androidx.health.connect.client)
 
+    // Glance App Widget（WS-4.3：A4 快记 Widget / D2 危机 Widget）。
+    // Widget 是主 App 内的可选组件，未添加 Widget 时不影响主流程；能力缺失优雅降级（R12）。
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+
     // kotlinx.serialization（对应 Codable）。
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)

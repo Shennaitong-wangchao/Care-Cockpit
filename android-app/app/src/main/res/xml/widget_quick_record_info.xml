@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A4 快记 Widget 配置。最小尺寸覆盖 2x2 网格，自适应可缩放。
+     initialLayout 用 Glance 提供的占位错误布局，真正内容由 Glance 运行时绘制。 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_quick_record_description"
+    android:initialLayout="@layout/glance_default_loading_layout" />

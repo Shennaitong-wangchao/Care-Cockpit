@@ -10,9 +10,17 @@ struct AnxietyEpisodeFormView: View {
     @Query private var allMedications: [MedicationLog]
 
     @State private var viewModel: AnxietyEpisodeFormViewModel
+    // A8 模板：本类型模板列表，供一键带出与「存为模板」。
+    @Query(sort: \RecordTemplate.sortOrder) private var allTemplates: [RecordTemplate]
+    @State private var showingSaveTemplateDialog = false
+    @State private var newTemplateName = ""
 
     private var tagSuggestions: [String] {
         TagFilterService.collectAll(checkIns: allCheckIns, episodes: allEpisodes, medications: allMedications)
+    }
+
+    private var anxietyTemplates: [RecordTemplate] {
+        allTemplates.filter { $0.kind == .anxietyEpisode }
     }
 
     private let symptomOptions = ["心慌", "胸闷", "手抖", "头晕", "想哭", "害怕", "失控感", "呼吸急促", "胃不舒服", "其他"]
@@ -41,6 +49,25 @@ struct AnxietyEpisodeFormView: View {
             if !viewModel.displayedValidationMessages.isEmpty {
                 Section {
                     ValidationMessageList(messages: viewModel.displayedValidationMessages)
+                }
+            }
+
+            // A8 模板带出：有模板时一键填入典型发作组合。
+            if !anxietyTemplates.isEmpty {
+                Section("从模板带出") {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(anxietyTemplates, id: \.id) { template in
+                                Button {
+                                    RecordTemplateService.apply(template, to: viewModel)
+                                } label: {
+                                    Text(template.name)
+                                        .font(.footnote)
+                                }
+                                .buttonStyle(.bordered)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -86,8 +113,25 @@ struct AnxietyEpisodeFormView: View {
                         }
                     }
             }
+
+            // A8 存为模板：把当前症状/触发/缓解组合存成可复用模板。
+            Section {
+                Button {
+                    newTemplateName = "焦虑发作模板"
+                    showingSaveTemplateDialog = true
+                } label: {
+                    Label("把当前内容存为模板", systemImage: "square.and.arrow.down")
+                }
+            }
         }
         .navigationTitle(viewModel.isNew ? "新增焦虑发作" : "编辑焦虑发作")
+        .alert("存为模板", isPresented: $showingSaveTemplateDialog) {
+            TextField("模板名称", text: $newTemplateName)
+            Button("保存") { saveAsTemplate() }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("下次新建发作记录时可一键带出这套内容。")
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("取消") {
@@ -102,6 +146,25 @@ struct AnxietyEpisodeFormView: View {
                 }
             }
         }
+    }
+
+    // 用当前表单内容构造负载并落库为模板。失败静默忽略（模板是增强项，不阻断主流程）。
+    private func saveAsTemplate() {
+        let payload = RecordTemplatePayload(
+            intensity: viewModel.intensity,
+            symptoms: viewModel.selectedSymptoms.sorted(),
+            triggers: viewModel.selectedTriggers.sorted(),
+            copingActions: viewModel.selectedCopingActions.sorted(),
+            note: viewModel.note.isEmpty ? nil : viewModel.note,
+            tags: viewModel.selectedTags.isEmpty ? nil : viewModel.selectedTags.sorted()
+        )
+        try? RecordTemplateService.createTemplate(
+            name: newTemplateName,
+            kind: .anxietyEpisode,
+            payload: payload,
+            sortOrder: anxietyTemplates.count,
+            into: modelContext
+        )
     }
 }
 

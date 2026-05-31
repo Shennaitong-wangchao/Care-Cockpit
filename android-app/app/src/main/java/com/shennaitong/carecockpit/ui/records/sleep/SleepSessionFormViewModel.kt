@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shennaitong.carecockpit.domain.model.SleepSession
+import com.shennaitong.carecockpit.domain.smartdefaults.SmartDefaultsService
 import com.shennaitong.carecockpit.domain.validation.SleepSessionValidator
 import com.shennaitong.carecockpit.domain.validation.ValidationMessage
 import com.shennaitong.carecockpit.domain.validation.ValidationSeverity
@@ -78,9 +79,14 @@ class SleepSessionFormViewModel @Inject constructor(
     // 编辑时缓存已有记录，save 时复用 id/createdAt/isSampleData 等不可编辑字段。
     private var existingSession: SleepSession? = null
 
+    // A6：睡眠类型默认值优先级（对齐 iOS）：编辑用既有 > 显式 presetType > 按当前时段智能推断（白天默认午睡）。
+    // 这是纯函数（无 IO），直接在初始状态里算好，新增表单即带出合理起点。
+    private val initialSleepType: String =
+        presetType ?: SmartDefaultsService.sleepTypeDefault(Instant.now())
+
     private val _uiState = MutableStateFlow(
         SleepSessionFormUiState(
-            sleepType = presetType ?: "夜间睡眠",
+            sleepType = initialSleepType,
             isNew = sessionId == null
         )
     )

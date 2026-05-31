@@ -18,7 +18,9 @@ enum ModelContainerFactory {
         // Wave 3 新模型：必须注册进 schema，否则 insert 会崩（Wave 1 教训）。
         SafetyCard.self,
         EmergencyInfoCard.self,
-        ExportProfile.self
+        ExportProfile.self,
+        // Wave 4 新模型（A8 模板复用）：注册进 schema，否则 insert 会崩。首版不进备份。
+        RecordTemplate.self
     ])
 
     static func makeContainer(defaults: UserDefaults = .standard) -> ModelContainer {

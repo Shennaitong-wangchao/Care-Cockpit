@@ -18,16 +18,20 @@ final class DailyCheckInFormViewModel {
 
     private let existingCheckIn: DailyCheckIn?
 
-    init(existingCheckIn: DailyCheckIn? = nil) {
+    init(existingCheckIn: DailyCheckIn? = nil, recentCheckIns: [DailyCheckIn] = []) {
         self.existingCheckIn = existingCheckIn
+        // 新建时按最近历史均值预填各分数（A6）；编辑时用既有值。分数仅作输入起点，不驱动行为建议（R8）。
+        let defaults: SmartDefaultsService.CheckInDefaults? = existingCheckIn == nil
+            ? SmartDefaultsService.checkInDefaults(recentCheckIns: recentCheckIns)
+            : nil
         self.date = existingCheckIn?.date ?? Date()
-        self.moodScore = existingCheckIn?.moodScore ?? 5
-        self.anxietyScore = existingCheckIn?.anxietyScore ?? 5
-        self.energyScore = existingCheckIn?.energyScore ?? 5
-        self.sleepHours = existingCheckIn?.sleepHours ?? 7
-        self.sleepQuality = existingCheckIn?.sleepQuality ?? 5
+        self.moodScore = existingCheckIn?.moodScore ?? defaults?.moodScore ?? 5
+        self.anxietyScore = existingCheckIn?.anxietyScore ?? defaults?.anxietyScore ?? 5
+        self.energyScore = existingCheckIn?.energyScore ?? defaults?.energyScore ?? 5
+        self.sleepHours = existingCheckIn?.sleepHours ?? defaults?.sleepHours ?? 7
+        self.sleepQuality = existingCheckIn?.sleepQuality ?? defaults?.sleepQuality ?? 5
         self.bodyStatus = existingCheckIn?.bodyStatus ?? "未填写"
-        self.startupDifficulty = existingCheckIn?.startupDifficulty ?? 5
+        self.startupDifficulty = existingCheckIn?.startupDifficulty ?? defaults?.startupDifficulty ?? 5
         self.note = existingCheckIn?.note ?? ""
         self.selectedTags = Set(existingCheckIn?.tags ?? [])
     }

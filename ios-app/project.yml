@@ -20,6 +20,9 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Care Cockpit
         # 健康数据「读」权限用途说明（A1 睡眠自动填充）。只声明 Share（读），不声明 Update（写），确保绝不写健康库（R1/R2）。
         INFOPLIST_KEY_NSHealthShareUsageDescription: "用于读取你的睡眠数据，自动帮你补全睡眠记录。数据只存在本机、不上传，你可以随时关闭或删除。"
+        # 语音速记权限（A3 / WS-4.2）。语音识别在设备端完成、不走云；麦克风仅用于录音转写。
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "用于把你按住说出的话在本机转成文字草稿。识别全程在设备端完成、不联网、不上传，你确认后才会保存。"
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "用于在你按住说话时录音，转写成记录草稿。录音只在本机处理、不上传。"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -29,6 +32,35 @@ targets:
         MARKETING_VERSION: "0.3.3"
         CURRENT_PROJECT_VERSION: "4"
         DEVELOPMENT_TEAM: P56JXVRJM2
+    dependencies:
+      # 主 App 嵌入 Widget extension。embed 是 copy-files 阶段，主 App target 本身不引用 Widget 代码，
+      # 故 Widget 配置/编译出问题最多影响 Widget 产物，主 App 仍可独立构建运行（R12）。
+      - target: CareCockpitWidget
+        embed: true
+  # WS-4.3 Widget extension（A4 快记 + D2 危机）。独立 target，与主 App 通过深链 carecockpit://open/... 解耦。
+  CareCockpitWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CareCockpitWidget
+      # 共享极轻量文件：深链定义 + 设计 Token（颜色）。不引入 SwiftData / ViewModel 等重依赖，保证 Widget 轻、可编译。
+      - path: CareCockpit/Services/Intents/DeepLink.swift
+      - path: CareCockpit/Core/DesignTokens.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shennaitong.CareCockpit.Widget
+        PRODUCT_NAME: CareCockpitWidget
+        INFOPLIST_KEY_CFBundleDisplayName: Care Cockpit
+        # 用显式 Info.plist。WidgetKit app-extension 必须有嵌套 NSExtension 字典（NSExtensionPointIdentifier），
+        # GENERATE_INFOPLIST_FILE + INFOPLIST_KEY_NSExtension_* 简写不会生成该嵌套字典，导致模拟器安装报
+        # "extensionDictionary must be set"。故关闭自动生成、指向手写 plist。
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: CareCockpitWidget/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        MARKETING_VERSION: "0.3.3"
+        CURRENT_PROJECT_VERSION: "4"
+        DEVELOPMENT_TEAM: P56JXVRJM2
+        SKIP_INSTALL: YES
   CareCockpitTests:
     type: bundle.unit-test
     platform: iOS

@@ -21,13 +21,14 @@ final class SleepSessionFormViewModel {
 
     private let existingSession: SleepSession?
 
-    init(existingSession: SleepSession? = nil, presetType: String? = nil) {
+    init(existingSession: SleepSession? = nil, presetType: String? = nil, now: Date = Date()) {
         self.existingSession = existingSession
-        let now = Date()
         self.startTime = existingSession?.startTime ?? now
         self.endTime = existingSession?.endTime ?? now
         self.hasEndTime = existingSession?.endTime != nil
-        self.sleepType = existingSession?.sleepType ?? presetType ?? "夜间睡眠"
+        // 睡眠类型默认值优先级：编辑用既有 > 显式 presetType > 按当前时段智能推断（A6，白天默认午睡）。
+        let smartType = SmartDefaultsService.sleepTypeDefault(now: now)
+        self.sleepType = existingSession?.sleepType ?? presetType ?? smartType
         self.sleepQuality = existingSession?.sleepQuality ?? 5
         self.wakeEnergy = existingSession?.wakeEnergy ?? 5
         self.wakeMood = existingSession?.wakeMood ?? 5

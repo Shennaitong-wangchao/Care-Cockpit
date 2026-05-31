@@ -16,6 +16,9 @@ object Routes {
     const val FRICTION_LIST = "friction_list"
     const val PHARMACY = "pharmacy"
 
+    // A3 语音速记：按住说话 → 设备端转写 → 草稿预览 → 确认才落库。
+    const val VOICE_QUICK_NOTE = "voice_quick_note"
+
     // 表单页：?id= 为空表示新增，有值表示编辑（对应 iOS sheet 传入可选 model）。
     const val CHECK_IN_FORM = "checkin_form"
     const val EPISODE_FORM = "episode_form"

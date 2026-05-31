@@ -13,6 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -24,6 +26,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -106,6 +109,11 @@ fun MedicationLogFormScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pharmacyItems by pharmacyViewModel.pharmacyItems.collectAsStateWithLifecycle()
+    val templates by viewModel.templates.collectAsStateWithLifecycle()
+
+    // A8 存为模板对话框的开关与输入。
+    var showSaveTemplateDialog by remember { mutableStateOf(false) }
+    var templateName by remember { mutableStateOf("") }
 
     // isSaved 置位后关闭页面，对应 iOS save() 成功后 dismiss()。
     LaunchedEffect(state.isSaved) {
@@ -144,6 +152,30 @@ fun MedicationLogFormScreen(
                 text = "这里只记录用药情况，不能替你决定加药、减药或停药。用药调整一定要问医生。",
                 style = SafetyBannerStyle.MEDICATION
             )
+
+            // A8 模板一键带出：展示该类型已存模板，点一下把药名/剂量/原因/备注填进表单（仍可改后再保存）。
+            if (templates.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "从模板带出",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        templates.forEach { template ->
+                            AssistChip(
+                                onClick = { viewModel.applyTemplate(template) },
+                                label = { Text(template.name) }
+                            )
+                        }
+                    }
+                }
+            }
 
             // 保存失败提示，对应 iOS saveError section。
             state.saveError?.let { error ->
@@ -270,7 +302,47 @@ fun MedicationLogFormScreen(
             ) {
                 Text("保存")
             }
+
+            // A8 存为模板：把当前药名/剂量/原因/备注存成高频模板，下次一键带出。
+            OutlinedButton(
+                onClick = {
+                    // 默认名取当前药名，空则回退「用药模板」（对齐 iOS）。
+                    templateName = state.medicineName.ifBlank { "用药模板" }
+                    showSaveTemplateDialog = true
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("把当前内容存为模板")
+            }
         }
+    }
+
+    // A8 存为模板对话框：输入模板名后写入本地模板库（纯本机）。
+    if (showSaveTemplateDialog) {
+        AlertDialog(
+            onDismissRequest = { showSaveTemplateDialog = false },
+            title = { Text("存为模板") },
+            text = {
+                OutlinedTextField(
+                    value = templateName,
+                    onValueChange = { templateName = it },
+                    singleLine = true,
+                    placeholder = { Text("给模板起个名字，如「晚间安定」") }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = templateName.isNotBlank(),
+                    onClick = {
+                        viewModel.saveAsTemplate(templateName)
+                        showSaveTemplateDialog = false
+                    }
+                ) { Text("保存") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveTemplateDialog = false }) { Text("取消") }
+            }
+        )
     }
 }
 

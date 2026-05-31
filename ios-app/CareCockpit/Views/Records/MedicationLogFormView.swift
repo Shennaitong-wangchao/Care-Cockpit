@@ -11,6 +11,10 @@ struct MedicationLogFormView: View {
     @Query private var allEpisodes: [AnxietyEpisode]
 
     @State private var viewModel: MedicationLogFormViewModel
+    // A8 模板：本类型的模板列表，按 sortOrder 排，供一键带出；新建「存为模板」用。
+    @Query(sort: \RecordTemplate.sortOrder) private var allTemplates: [RecordTemplate]
+    @State private var showingSaveTemplateDialog = false
+    @State private var newTemplateName = ""
 
     private var pharmacyItems: [MedicationItem] {
         medicationItems.filter { !$0.isArchived && !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -20,11 +24,16 @@ struct MedicationLogFormView: View {
         TagFilterService.collectAll(checkIns: allCheckIns, episodes: allEpisodes, medications: allMedications)
     }
 
+    // 只取用药类模板。
+    private var medicationTemplates: [RecordTemplate] {
+        allTemplates.filter { $0.kind == .medication }
+    }
+
     private let reasonOptions = ["焦虑发作", "睡前", "医生安排", "其他"]
     private let sideEffectOptions = ["困倦", "头晕", "乏力", "注意力下降", "站不稳", "记忆模糊", "其他"]
 
-    init(existingLog: MedicationLog? = nil) {
-        _viewModel = State(initialValue: MedicationLogFormViewModel(existingLog: existingLog))
+    init(existingLog: MedicationLog? = nil, recentLogs: [MedicationLog] = []) {
+        _viewModel = State(initialValue: MedicationLogFormViewModel(existingLog: existingLog, recentLogs: recentLogs))
     }
 
     var body: some View {
@@ -46,6 +55,25 @@ struct MedicationLogFormView: View {
             if !viewModel.validationMessages.isEmpty {
                 Section {
                     ValidationMessageList(messages: viewModel.validationMessages)
+                }
+            }
+
+            // A8 模板：有模板时显示一键带出；底部「存为模板」把当前填写存成下次可复用的模板。
+            if !medicationTemplates.isEmpty {
+                Section("从模板带出") {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(medicationTemplates, id: \.id) { template in
+                                Button {
+                                    RecordTemplateService.apply(template, to: viewModel)
+                                } label: {
+                                    Text(template.name)
+                                        .font(.footnote)
+                                }
+                                .buttonStyle(.bordered)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -108,8 +136,25 @@ struct MedicationLogFormView: View {
                         }
                     }
             }
+
+            // A8 存为模板：把当前填写存成可复用模板，方便下次一键带出。
+            Section {
+                Button {
+                    newTemplateName = viewModel.medicineName.isEmpty ? "用药模板" : viewModel.medicineName
+                    showingSaveTemplateDialog = true
+                } label: {
+                    Label("把当前内容存为模板", systemImage: "square.and.arrow.down")
+                }
+            }
         }
         .navigationTitle(viewModel.isNew ? "新增用药记录" : "编辑用药记录")
+        .alert("存为模板", isPresented: $showingSaveTemplateDialog) {
+            TextField("模板名称", text: $newTemplateName)
+            Button("保存") { saveAsTemplate() }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("下次新建用药记录时可一键带出这套内容。")
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("取消") {
@@ -124,6 +169,25 @@ struct MedicationLogFormView: View {
                 }
             }
         }
+    }
+
+    // 用当前表单内容构造负载并落库为模板。失败静默忽略（模板是增强项，不阻断主流程）。
+    private func saveAsTemplate() {
+        let payload = RecordTemplatePayload(
+            medicineName: viewModel.medicineName,
+            doseText: viewModel.doseText,
+            reason: viewModel.reason,
+            sideEffects: viewModel.selectedSideEffects.sorted(),
+            note: viewModel.note.isEmpty ? nil : viewModel.note,
+            tags: viewModel.selectedTags.isEmpty ? nil : viewModel.selectedTags.sorted()
+        )
+        try? RecordTemplateService.createTemplate(
+            name: newTemplateName,
+            kind: .medication,
+            payload: payload,
+            sortOrder: medicationTemplates.count,
+            into: modelContext
+        )
     }
 }
 

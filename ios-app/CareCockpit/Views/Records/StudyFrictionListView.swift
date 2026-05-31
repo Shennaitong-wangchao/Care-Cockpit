@@ -51,7 +51,8 @@ struct StudyFrictionListView: View {
         }
         .sheet(isPresented: $showingForm) {
             NavigationStack {
-                StudyFrictionFormView()
+                // 把最近记录传入表单，供 A6 智能默认值（最小下一步取最近常用）。
+                StudyFrictionFormView(recentLogs: logs)
             }
         }
     }

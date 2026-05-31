@@ -63,5 +63,6 @@ struct RootView: View {
 
 #Preview {
     RootView()
+        .environment(AppRouter())
         .modelContainer(for: [DailyCheckIn.self, AnxietyEpisode.self, MedicationLog.self, MedicationItem.self, DoseChange.self, StudyFrictionLog.self, SleepSession.self, AppSettings.self], inMemory: true)
 }

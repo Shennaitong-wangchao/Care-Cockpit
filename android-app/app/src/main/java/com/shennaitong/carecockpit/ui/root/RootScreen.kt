@@ -1,5 +1,6 @@
 package com.shennaitong.carecockpit.ui.root
 
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
@@ -13,8 +14,13 @@ import com.shennaitong.carecockpit.ui.navigation.MainScaffold
 import com.shennaitong.carecockpit.ui.onboarding.OnboardingScreen
 
 // 对应 iOS RootView：根据 onboarding/锁屏状态决定显示哪一层，并叠加隐私遮罩。
+// deepLinkIntent：来自 Widget / 快捷方式的深链，仅在进入主界面后消费（锁屏/onboarding 时挂起，解锁后再跳转，不绕过隐私锁）。
 @Composable
-fun RootScreen(viewModel: RootViewModel = hiltViewModel()) {
+fun RootScreen(
+    viewModel: RootViewModel = hiltViewModel(),
+    deepLinkIntent: Intent? = null,
+    onDeepLinkConsumed: () -> Unit = {}
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val lockState by viewModel.lockState.collectAsStateWithLifecycle()
     val privacyShieldVisible by viewModel.privacyShieldVisible.collectAsStateWithLifecycle()
@@ -31,9 +37,12 @@ fun RootScreen(viewModel: RootViewModel = hiltViewModel()) {
         isAppLockEnabled && !lockState.isUnlocked -> {
             LockScreen(onUnlocked = { viewModel.onUnlocked() })
         }
-        // 正常主界面。
+        // 正常主界面。深链在此层消费，确保已过 onboarding/解锁门禁。
         else -> {
-            MainScaffold()
+            MainScaffold(
+                deepLinkIntent = deepLinkIntent,
+                onDeepLinkConsumed = onDeepLinkConsumed
+            )
         }
     }
 

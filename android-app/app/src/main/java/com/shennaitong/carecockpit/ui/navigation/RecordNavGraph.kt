@@ -5,6 +5,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
 import com.shennaitong.carecockpit.ui.records.checkin.DailyCheckInFormScreen
 import com.shennaitong.carecockpit.ui.records.checkin.DailyCheckInListScreen
 import com.shennaitong.carecockpit.ui.records.episode.AnxietyEpisodeFormScreen
@@ -64,24 +65,45 @@ fun NavGraphBuilder.recordListGraph(
 }
 
 // 五类记录表单。统一带可选 ?id= 参数；表单回调：onSaved / onCancel。
+// 每个表单额外注册一条快记深链（A4 Widget / A5 快捷方式），深链进新增模式（不带 id）。
 fun NavGraphBuilder.recordFormGraph(navController: NavHostController) {
     val idArg = listOf(navArgument(Routes.ARG_ID) {
         type = NavType.StringType; nullable = true; defaultValue = null
     })
 
-    composable("${Routes.CHECK_IN_FORM}?${Routes.ARG_ID}={${Routes.ARG_ID}}", arguments = idArg) {
+    composable(
+        "${Routes.CHECK_IN_FORM}?${Routes.ARG_ID}={${Routes.ARG_ID}}",
+        arguments = idArg,
+        deepLinks = listOf(navDeepLink { uriPattern = DeepLink.recordUri(DeepLink.TYPE_CHECK_IN) })
+    ) {
         DailyCheckInFormScreen(onSaved = { navController.popBackStack() }, onCancel = { navController.popBackStack() })
     }
-    composable("${Routes.EPISODE_FORM}?${Routes.ARG_ID}={${Routes.ARG_ID}}", arguments = idArg) {
+    composable(
+        "${Routes.EPISODE_FORM}?${Routes.ARG_ID}={${Routes.ARG_ID}}",
+        arguments = idArg,
+        deepLinks = listOf(navDeepLink { uriPattern = DeepLink.recordUri(DeepLink.TYPE_EPISODE) })
+    ) {
         AnxietyEpisodeFormScreen(onSaved = { navController.popBackStack() }, onCancel = { navController.popBackStack() })
     }
-    composable("${Routes.MEDICATION_FORM}?${Routes.ARG_ID}={${Routes.ARG_ID}}", arguments = idArg) {
+    composable(
+        "${Routes.MEDICATION_FORM}?${Routes.ARG_ID}={${Routes.ARG_ID}}",
+        arguments = idArg,
+        deepLinks = listOf(navDeepLink { uriPattern = DeepLink.recordUri(DeepLink.TYPE_MEDICATION) })
+    ) {
         MedicationLogFormScreen(onSaved = { navController.popBackStack() }, onCancel = { navController.popBackStack() })
     }
-    composable("${Routes.SLEEP_FORM}?${Routes.ARG_ID}={${Routes.ARG_ID}}", arguments = idArg) {
+    composable(
+        "${Routes.SLEEP_FORM}?${Routes.ARG_ID}={${Routes.ARG_ID}}",
+        arguments = idArg,
+        deepLinks = listOf(navDeepLink { uriPattern = DeepLink.recordUri(DeepLink.TYPE_SLEEP) })
+    ) {
         SleepSessionFormScreen(onSaved = { navController.popBackStack() }, onCancel = { navController.popBackStack() })
     }
-    composable("${Routes.FRICTION_FORM}?${Routes.ARG_ID}={${Routes.ARG_ID}}", arguments = idArg) {
+    composable(
+        "${Routes.FRICTION_FORM}?${Routes.ARG_ID}={${Routes.ARG_ID}}",
+        arguments = idArg,
+        deepLinks = listOf(navDeepLink { uriPattern = DeepLink.recordUri(DeepLink.TYPE_FRICTION) })
+    ) {
         StudyFrictionFormScreen(onSaved = { navController.popBackStack() }, onCancel = { navController.popBackStack() })
     }
 }

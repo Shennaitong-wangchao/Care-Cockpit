@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- D2 危机 Widget 配置。小尺寸即可（一键直达），支持锁屏 keyguard 类别便于不解锁可见（守 R7）。 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen|keyguard"
+    android:description="@string/widget_crisis_description"
+    android:initialLayout="@layout/glance_default_loading_layout" />

@@ -15,13 +15,17 @@ final class StudyFrictionFormViewModel {
 
     private let existingLog: StudyFrictionLog?
 
-    init(existingLog: StudyFrictionLog? = nil) {
+    init(existingLog: StudyFrictionLog? = nil, recentLogs: [StudyFrictionLog] = []) {
         self.existingLog = existingLog
+        // 新建时最小下一步取最近常用动作（A6）；编辑时用既有值。
+        let stepDefault = existingLog == nil
+            ? SmartDefaultsService.minimumNextStepDefault(recentLogs: recentLogs)
+            : "只打开书"
         self.time = existingLog?.time ?? Date()
         self.subject = existingLog?.subject ?? "未填写"
         self.plannedTask = existingLog?.plannedTask ?? ""
         self.selectedFrictionTypes = Set(existingLog?.frictionTypes ?? [])
-        self.minimumNextStep = existingLog?.minimumNextStep ?? "只打开书"
+        self.minimumNextStep = existingLog?.minimumNextStep ?? stepDefault
         self.completedMinimumStep = existingLog?.completedMinimumStep ?? false
         self.note = existingLog?.note ?? ""
     }

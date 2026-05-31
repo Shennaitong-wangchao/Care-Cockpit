@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shennaitong.carecockpit.data.repository.CareCockpitRepository
 import com.shennaitong.carecockpit.domain.model.StudyFrictionLog
+import com.shennaitong.carecockpit.domain.smartdefaults.SmartDefaultsService
 import com.shennaitong.carecockpit.domain.validation.StudyFrictionValidator
 import com.shennaitong.carecockpit.domain.validation.ValidationMessage
 import com.shennaitong.carecockpit.domain.validation.hasErrors
@@ -58,9 +59,25 @@ class StudyFrictionFormViewModel @Inject constructor(
         val id = savedStateHandle.get<String>(Routes.ARG_ID)
         if (id == null) {
             _uiState.update { it.copy(isNew = true) }
+            applySmartDefaults()
         } else {
             _uiState.update { it.copy(isNew = false) }
             loadExisting(id)
+        }
+    }
+
+    // A6：新增时把「最小下一步」预填为最近常用动作（纯逻辑在 SmartDefaultsService）。逐项对齐 iOS init。
+    // 仅 minimumNextStep 走智能默认（与 iOS 一致，subject/卡顿类型不预填）；无历史回退「只打开书」。
+    // init 只在表单初始化时跑一次（用户尚未输入），新增表单直接填默认；编辑模式不套用。
+    private fun applySmartDefaults() {
+        viewModelScope.launch {
+            // 历史按时间降序传入（最近在前），与 iOS recentLogs 口径一致。
+            val recent = repository.getFrictions().sortedByDescending { it.time }
+            val step = SmartDefaultsService.minimumNextStepDefault(recent)
+            _uiState.update { state ->
+                if (!state.isNew) return@update state
+                state.copy(minimumNextStep = step)
+            }
         }
     }
 

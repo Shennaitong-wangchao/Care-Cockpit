@@ -50,7 +50,8 @@ struct DailyCheckInListView: View {
         }
         .sheet(isPresented: $showingForm) {
             NavigationStack {
-                DailyCheckInFormView()
+                // 把最近状态传入表单，供 A6 智能默认值（各分数取最近均值）。
+                DailyCheckInFormView(recentCheckIns: checkIns)
             }
         }
     }

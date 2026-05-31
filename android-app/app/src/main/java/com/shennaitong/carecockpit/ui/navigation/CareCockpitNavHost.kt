@@ -7,6 +7,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
 import com.shennaitong.carecockpit.ui.dashboard.DashboardScreen
 import com.shennaitong.carecockpit.ui.insights.InsightCardsScreen
 import com.shennaitong.carecockpit.ui.records.RecordsHomeScreen
@@ -21,6 +22,7 @@ import com.shennaitong.carecockpit.ui.records.medication.MedicationLogListScreen
 import com.shennaitong.carecockpit.ui.records.pharmacy.PharmacyMenuScreen
 import com.shennaitong.carecockpit.ui.records.sleep.SleepSessionFormScreen
 import com.shennaitong.carecockpit.ui.records.sleep.SleepSessionListScreen
+import com.shennaitong.carecockpit.ui.records.voice.VoiceQuickNoteScreen
 import com.shennaitong.carecockpit.ui.report.ReportScreen
 import com.shennaitong.carecockpit.ui.review.WeeklyReviewScreen
 import com.shennaitong.carecockpit.ui.safety.SafetyPlanScreen
@@ -69,6 +71,18 @@ fun CareCockpitNavHost(
         recordListGraph(navController, ::toForm)
         recordFormGraph(navController)
 
+        // A3 语音速记：按住说话 → 设备端转写 → 草稿预览 → 确认落库。
+        // 降级「手动记一笔」回退到记录首页，让用户自选记录类型（守 R12，不空屏）。
+        composable(Routes.VOICE_QUICK_NOTE) {
+            VoiceQuickNoteScreen(
+                onBack = { navController.popBackStack() },
+                onManualEntry = {
+                    navController.popBackStack()
+                    navController.navigate(Routes.RECORDS)
+                }
+            )
+        }
+
         // ---- Tab 3: 复查包（内嵌 Trends / WeeklyReview 子模式）----
         composable(Routes.REPORT) { ReportScreen() }
         composable(Routes.TRENDS) { TrendsScreen() }
@@ -92,7 +106,11 @@ fun CareCockpitNavHost(
             SafetyPlanScreen(onBack = { navController.popBackStack() })
         }
         // ---- Wave 3 危机时刻（D1/D4/D5/D6）----
-        composable(Routes.CRISIS) {
+        // 额外注册 D2 危机 Widget 深链：桌面/锁屏 Widget 一键直达危机界面（守 R7）。
+        composable(
+            Routes.CRISIS,
+            deepLinks = listOf(navDeepLink { uriPattern = DeepLink.crisisUri() })
+        ) {
             CrisisScreen(
                 onBack = { navController.popBackStack() },
                 onEditSafetyCards = { navController.navigate(Routes.SAFETY_CARDS) },

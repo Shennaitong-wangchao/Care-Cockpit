@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">Care Cockpit</string>
+
+    <!-- WS-4.3 Widget 描述（Widget 选择器里展示）。 -->
+    <string name="widget_quick_record_description">一键快速记一笔：发作 / 用药 / 打卡 / 睡眠</string>
+    <string name="widget_crisis_description">需要帮助时，一键直达求助与急救</string>
+
+    <!-- WS-4.4 A5 静态快捷方式（长按图标弹出）。Assistant 支持弱时的降级入口，深链复用记录表单。 -->
+    <string name="shortcut_episode_short">记发作</string>
+    <string name="shortcut_episode_long">记一次发作</string>
+    <string name="shortcut_medication_short">记用药</string>
+    <string name="shortcut_medication_long">记一次用药</string>
+    <string name="shortcut_crisis_short">需要帮助</string>
+    <string name="shortcut_crisis_long">直达求助与急救</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.shennaitong.carecockpit.ui.records.episode
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -64,6 +67,11 @@ fun AnxietyEpisodeFormScreen(
     viewModel: AnxietyEpisodeFormViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val templates by viewModel.templates.collectAsStateWithLifecycle()
+
+    // A8 存为模板对话框的开关与输入。
+    var showSaveTemplateDialog by remember { mutableStateOf(false) }
+    var templateName by remember { mutableStateOf("") }
 
     // 保存成功后触发 onSaved 回调返回（对应 iOS save 成功后 dismiss）。
     LaunchedEffect(state.isSaved) {
@@ -101,6 +109,25 @@ fun AnxietyEpisodeFormScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            // A8 模板一键带出：展示该类型已存模板，点一下把内容填进表单（仍可改后再保存）。
+            if (templates.isNotEmpty()) {
+                FormSectionTitle("从模板带出")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    templates.forEach { template ->
+                        AssistChip(
+                            onClick = { viewModel.applyTemplate(template) },
+                            label = { Text(template.name) }
+                        )
+                    }
+                }
+                HorizontalDivider()
+            }
 
             // 保存失败提示，对应 iOS saveError Section。
             state.saveError?.let { error ->
@@ -223,7 +250,46 @@ fun AnxietyEpisodeFormScreen(
             ) {
                 Text("保存")
             }
+
+            // A8 存为模板：把当前症状/触发/缓解组合存成可复用模板。
+            OutlinedButton(
+                onClick = {
+                    templateName = "焦虑发作模板"
+                    showSaveTemplateDialog = true
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("把当前内容存为模板")
+            }
         }
+    }
+
+    // A8 存为模板对话框：输入模板名后写入本地模板库（纯本机）。
+    if (showSaveTemplateDialog) {
+        AlertDialog(
+            onDismissRequest = { showSaveTemplateDialog = false },
+            title = { Text("存为模板") },
+            text = {
+                OutlinedTextField(
+                    value = templateName,
+                    onValueChange = { templateName = it },
+                    singleLine = true,
+                    placeholder = { Text("给模板起个名字，如「考试焦虑」") }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = templateName.isNotBlank(),
+                    onClick = {
+                        viewModel.saveAsTemplate(templateName)
+                        showSaveTemplateDialog = false
+                    }
+                ) { Text("保存") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveTemplateDialog = false }) { Text("取消") }
+            }
+        )
     }
 }
 

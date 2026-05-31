@@ -71,7 +71,8 @@ struct MedicationLogListView: View {
         }
         .sheet(isPresented: $showingForm) {
             NavigationStack {
-                MedicationLogFormView()
+                // 把最近用药传入表单，供 A6 智能默认值（药名/剂量取上次、原因按时段）。
+                MedicationLogFormView(recentLogs: logs)
             }
         }
     }

@@ -17,8 +17,8 @@ struct DailyCheckInFormView: View {
         TagFilterService.collectAll(checkIns: allCheckIns, episodes: allEpisodes, medications: allMedications)
     }
 
-    init(existingCheckIn: DailyCheckIn? = nil) {
-        _viewModel = State(initialValue: DailyCheckInFormViewModel(existingCheckIn: existingCheckIn))
+    init(existingCheckIn: DailyCheckIn? = nil, recentCheckIns: [DailyCheckIn] = []) {
+        _viewModel = State(initialValue: DailyCheckInFormViewModel(existingCheckIn: existingCheckIn, recentCheckIns: recentCheckIns))
     }
 
     var body: some View {

@@ -14,6 +14,9 @@
     <!-- A1 睡眠自动填充：仅请求「读」睡眠，绝不声明写权限（R1/R2，健康库只读不外传）。 -->
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
 
+    <!-- A3 语音速记：麦克风权限用于设备端转写（R1 on-device 不走云）。运行时申请，被拒则降级到手动输入（R12）。 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <!-- Health Connect SDK 自身要求 minSdk 26；本 App minSdk 24，用 overrideLibrary 让 manifest 合并通过。
          运行时由 HealthConnectSleepProvider 按 SDK_INT/getSdkStatus 判断可用性，低版本优雅降级（R12）。 -->
     <uses-sdk tools:overrideLibrary="androidx.health.connect.client" />
@@ -21,6 +24,11 @@
     <!-- Android 13 及以下需声明对 Health Connect App 的包可见性，否则查不到其安装状态（降级判断依赖此项）。 -->
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- Android 11+ 包可见性：声明对语音识别服务的查询，否则 SpeechRecognizer.isRecognitionAvailable
+             可能误报不可用（A3 能力探测依赖此项）。缺失时仍能优雅降级到手动输入（R12）。 -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
     <application
@@ -36,13 +44,54 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.CareCockpit.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- WS-4.3/4.4：carecockpit:// 深链入口。Widget / 静态快捷方式 / App Actions 都经此进 App。
+                 纯自定义 scheme，本机跳转、绝不联网（R1）。BROWSABLE 让快捷方式/Assistant 也能触发。 -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="carecockpit" />
+            </intent-filter>
+
+            <!-- A5 静态快捷方式（长按图标）。Assistant 支持弱时的降级入口。 -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- WS-4.3 A4 快记 Widget（Glance）。exported=true 供桌面启动器实例化；能力缺失/未添加不影响主 App（R12）。 -->
+        <receiver
+            android:name=".widget.QuickRecordWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_quick_record_description">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_record_info" />
+        </receiver>
+
+        <!-- WS-4.3 D2 危机 Widget（Glance）。一键直达危机界面（守 R7）。 -->
+        <receiver
+            android:name=".widget.CrisisWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_crisis_description">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_crisis_info" />
+        </receiver>
 
         <!-- 提醒触发后由该 Receiver 弹出通知。 -->
         <receiver

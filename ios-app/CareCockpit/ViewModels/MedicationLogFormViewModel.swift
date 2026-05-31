@@ -1,0 +1,100 @@
+import SwiftData
+import SwiftUI
+
+@Observable
+final class MedicationLogFormViewModel {
+    var time: Date
+    var medicineName: String
+    var doseText: String
+    var reason: String
+    var effectOnsetMinutesText: String
+    var sedationLevel: Int
+    var sedationDurationHoursText: String
+    var selectedSideEffects: Set<String>
+    var note: String
+    var validationMessages: [ValidationMessage] = []
+    var saveError: Error?
+
+    private let existingLog: MedicationLog?
+
+    init(existingLog: MedicationLog? = nil) {
+        self.existingLog = existingLog
+        self.time = existingLog?.time ?? Date()
+        self.medicineName = existingLog?.medicineName ?? ""
+        self.doseText = existingLog?.doseText ?? "按医嘱"
+        self.reason = existingLog?.reason ?? "医生安排"
+        self.effectOnsetMinutesText = existingLog?.effectOnsetMinutes.map(String.init) ?? ""
+        self.sedationLevel = existingLog?.sedationLevel ?? 0
+        self.sedationDurationHoursText = existingLog?.sedationDurationHours.map { String(format: "%.1f", $0) } ?? ""
+        self.selectedSideEffects = Set(existingLog?.sideEffects ?? [])
+        self.note = existingLog?.note ?? ""
+    }
+
+    var isNew: Bool {
+        existingLog == nil
+    }
+
+    func selectPharmacyItem(_ item: MedicationItem) {
+        medicineName = item.name
+        if !item.currentDose.isEmpty {
+            doseText = item.currentDose
+        }
+    }
+
+    @discardableResult
+    func save(into context: ModelContext) -> Bool {
+        validationMessages = MedicationLogValidator.validate(
+            medicineName: medicineName,
+            doseText: doseText,
+            sedationLevel: sedationLevel,
+            sedationDurationHoursText: sedationDurationHoursText
+        )
+        guard !validationMessages.hasErrors else { return false }
+
+        let now = Date()
+        let trimmedMedicineName = medicineName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedDose = doseText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalizedName = trimmedMedicineName.isEmpty ? "未填写" : trimmedMedicineName
+        let normalizedDose = trimmedDose.isEmpty ? "按医嘱" : trimmedDose
+        let effectOnset = Int(effectOnsetMinutesText.trimmingCharacters(in: .whitespacesAndNewlines))
+        let sedationDuration = Double(sedationDurationHoursText.trimmingCharacters(in: .whitespacesAndNewlines))
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let existingLog {
+            existingLog.time = time
+            existingLog.medicineName = normalizedName
+            existingLog.doseText = normalizedDose
+            existingLog.reason = reason
+            existingLog.effectOnsetMinutes = effectOnset
+            existingLog.sedationLevel = sedationLevel
+            existingLog.sedationDurationHours = sedationDuration
+            existingLog.sideEffects = selectedSideEffects.sorted()
+            existingLog.note = trimmedNote
+            existingLog.updatedAt = now
+        } else {
+            let log = MedicationLog(
+                time: time,
+                medicineName: normalizedName,
+                doseText: normalizedDose,
+                reason: reason,
+                effectOnsetMinutes: effectOnset,
+                sedationLevel: sedationLevel,
+                sedationDurationHours: sedationDuration,
+                sideEffects: selectedSideEffects.sorted(),
+                note: trimmedNote,
+                createdAt: now,
+                updatedAt: now
+            )
+            context.insert(log)
+        }
+
+        do {
+            try context.saveWithFeedback()
+            saveError = nil
+            return true
+        } catch {
+            saveError = error
+            return false
+        }
+    }
+}

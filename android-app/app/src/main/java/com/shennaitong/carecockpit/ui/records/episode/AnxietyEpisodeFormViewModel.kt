@@ -1,0 +1,183 @@
+package com.shennaitong.carecockpit.ui.records.episode
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.shennaitong.carecockpit.data.repository.CareCockpitRepository
+import com.shennaitong.carecockpit.domain.model.AnxietyEpisode
+import com.shennaitong.carecockpit.domain.validation.AnxietyEpisodeValidator
+import com.shennaitong.carecockpit.domain.validation.ValidationMessage
+import com.shennaitong.carecockpit.domain.validation.ValidationSeverity
+import com.shennaitong.carecockpit.domain.validation.hasErrors
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.util.UUID
+import javax.inject.Inject
+
+// 对应 iOS AnxietyEpisodeFormViewModel：焦虑发作记录的新增/编辑表单。
+@HiltViewModel
+class AnxietyEpisodeFormViewModel @Inject constructor(
+    private val repository: CareCockpitRepository,
+    savedStateHandle: SavedStateHandle
+) : ViewModel() {
+
+    // 表单 UI 状态：包含全部可编辑字段 + 校验消息 + 保存标志。
+    data class FormUiState(
+        val startTime: Instant = Instant.now(),
+        val hasEndTime: Boolean = false,
+        val endTime: Instant = Instant.now(),
+        val intensity: Int = 5,
+        val selectedSymptoms: Set<String> = emptySet(),
+        val selectedTriggers: Set<String> = emptySet(),
+        val selectedCopingActions: Set<String> = emptySet(),
+        val medicationTaken: Boolean = false,
+        val note: String = "",
+        val validationMessages: List<ValidationMessage> = emptyList(),
+        val isNew: Boolean = true,
+        val isSaved: Boolean = false,
+        val saveError: String? = null
+    ) {
+        // 对应 iOS validate()：基于当前字段实时跑校验器。
+        val liveValidationMessages: List<ValidationMessage>
+            get() = AnxietyEpisodeValidator.validate(
+                startTime = startTime,
+                endTime = if (hasEndTime) endTime else null,
+                intensity = intensity,
+                symptoms = selectedSymptoms,
+                triggers = selectedTriggers,
+                copingActions = selectedCopingActions
+            )
+
+        // 对应 iOS displayedValidationMessages：已存校验消息 + 实时 warning（按文案去重）。
+        val displayedValidationMessages: List<ValidationMessage>
+            get() {
+                val liveWarnings = liveValidationMessages.filter { it.severity == ValidationSeverity.WARNING }
+                return validationMessages + liveWarnings.filter { warning ->
+                    validationMessages.none { it.text == warning.text }
+                }
+            }
+    }
+
+    // 编辑模式下从导航参数取记录 id；新增模式为 null。
+    private val episodeId: UUID? = savedStateHandle.get<String>("id")
+        ?.takeIf { it.isNotBlank() }
+        ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+
+    // 编辑模式下保留原记录，保存时复用其 id 与 createdAt（对应 iOS existingEpisode）。
+    private var existingEpisode: AnxietyEpisode? = null
+
+    private val _uiState = MutableStateFlow(FormUiState(isNew = episodeId == null))
+    val uiState: StateFlow<FormUiState> = _uiState.asStateFlow()
+
+    init {
+        // 编辑模式：一次性读取记录填充表单；新增模式沿用默认值。
+        if (episodeId != null) {
+            viewModelScope.launch {
+                val episode = repository.getEpisodes().firstOrNull { it.id == episodeId }
+                if (episode != null) {
+                    existingEpisode = episode
+                    _uiState.update {
+                        it.copy(
+                            startTime = episode.startTime,
+                            hasEndTime = episode.endTime != null,
+                            endTime = episode.endTime ?: Instant.now(),
+                            intensity = episode.intensity,
+                            selectedSymptoms = episode.symptoms.toSet(),
+                            selectedTriggers = episode.triggers.toSet(),
+                            selectedCopingActions = episode.copingActions.toSet(),
+                            medicationTaken = episode.medicationTaken,
+                            note = episode.note,
+                            isNew = false
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun onStartTimeChange(value: Instant) = _uiState.update { it.copy(startTime = value) }
+
+    fun onHasEndTimeChange(value: Boolean) = _uiState.update { it.copy(hasEndTime = value) }
+
+    fun onEndTimeChange(value: Instant) = _uiState.update { it.copy(endTime = value) }
+
+    fun onIntensityChange(value: Int) = _uiState.update { it.copy(intensity = value) }
+
+    // 多选项的勾选切换，对应 MultiSelectChipGroup 的 onToggle。
+    fun onToggleSymptom(option: String) = _uiState.update {
+        it.copy(selectedSymptoms = it.selectedSymptoms.toggled(option))
+    }
+
+    fun onToggleTrigger(option: String) = _uiState.update {
+        it.copy(selectedTriggers = it.selectedTriggers.toggled(option))
+    }
+
+    fun onToggleCopingAction(option: String) = _uiState.update {
+        it.copy(selectedCopingActions = it.selectedCopingActions.toggled(option))
+    }
+
+    fun onMedicationTakenChange(value: Boolean) = _uiState.update { it.copy(medicationTaken = value) }
+
+    fun onNoteChange(value: String) = _uiState.update { it.copy(note = value) }
+
+    private fun Set<String>.toggled(option: String): Set<String> =
+        if (contains(option)) this - option else this + option
+
+    // 对应 iOS save(into:)：先校验，hasErrors 则只写消息不保存；否则 upsert 并置 isSaved。
+    fun save() {
+        val state = _uiState.value
+        val messages = AnxietyEpisodeValidator.validate(
+            startTime = state.startTime,
+            endTime = if (state.hasEndTime) state.endTime else null,
+            intensity = state.intensity,
+            symptoms = state.selectedSymptoms,
+            triggers = state.selectedTriggers,
+            copingActions = state.selectedCopingActions
+        )
+        // 与 iOS 一致：无论 warning/error 都先把消息写入 state。
+        _uiState.update { it.copy(validationMessages = messages) }
+        if (messages.hasErrors) return
+
+        val now = Instant.now()
+        val trimmedNote = state.note.trim()
+
+        // 多选集合在保存时排序后转 List（对应 iOS Set.sorted()）。
+        val episode = existingEpisode?.copy(
+            startTime = state.startTime,
+            endTime = if (state.hasEndTime) state.endTime else null,
+            intensity = state.intensity,
+            symptoms = state.selectedSymptoms.sorted(),
+            triggers = state.selectedTriggers.sorted(),
+            copingActions = state.selectedCopingActions.sorted(),
+            medicationTaken = state.medicationTaken,
+            note = trimmedNote,
+            updatedAt = now
+        ) ?: AnxietyEpisode(
+            startTime = state.startTime,
+            endTime = if (state.hasEndTime) state.endTime else null,
+            intensity = state.intensity,
+            symptoms = state.selectedSymptoms.sorted(),
+            triggers = state.selectedTriggers.sorted(),
+            copingActions = state.selectedCopingActions.sorted(),
+            medicationTaken = state.medicationTaken,
+            note = trimmedNote,
+            createdAt = now,
+            updatedAt = now
+        )
+
+        viewModelScope.launch {
+            try {
+                repository.upsert(episode)
+                _uiState.update { it.copy(saveError = null, isSaved = true) }
+            } catch (t: Throwable) {
+                // 对应 iOS saveError：保存失败时记录错误，不置 isSaved。
+                _uiState.update { it.copy(saveError = t.message ?: t.toString()) }
+            }
+        }
+    }
+}

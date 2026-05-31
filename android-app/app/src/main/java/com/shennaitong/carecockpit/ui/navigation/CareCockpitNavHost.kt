@@ -1,0 +1,85 @@
+package com.shennaitong.carecockpit.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.shennaitong.carecockpit.ui.dashboard.DashboardScreen
+import com.shennaitong.carecockpit.ui.records.RecordsHomeScreen
+import com.shennaitong.carecockpit.ui.records.checkin.DailyCheckInFormScreen
+import com.shennaitong.carecockpit.ui.records.checkin.DailyCheckInListScreen
+import com.shennaitong.carecockpit.ui.records.episode.AnxietyEpisodeFormScreen
+import com.shennaitong.carecockpit.ui.records.episode.AnxietyEpisodeListScreen
+import com.shennaitong.carecockpit.ui.records.friction.StudyFrictionFormScreen
+import com.shennaitong.carecockpit.ui.records.friction.StudyFrictionListScreen
+import com.shennaitong.carecockpit.ui.records.medication.MedicationLogFormScreen
+import com.shennaitong.carecockpit.ui.records.medication.MedicationLogListScreen
+import com.shennaitong.carecockpit.ui.records.pharmacy.PharmacyMenuScreen
+import com.shennaitong.carecockpit.ui.records.sleep.SleepSessionFormScreen
+import com.shennaitong.carecockpit.ui.records.sleep.SleepSessionListScreen
+import com.shennaitong.carecockpit.ui.report.ReportScreen
+import com.shennaitong.carecockpit.ui.review.WeeklyReviewScreen
+import com.shennaitong.carecockpit.ui.safety.SafetyPlanScreen
+import com.shennaitong.carecockpit.ui.settings.ReminderSettingsScreen
+import com.shennaitong.carecockpit.ui.settings.SettingsScreen
+import com.shennaitong.carecockpit.ui.settings.backup.BackupRestoreScreen
+import com.shennaitong.carecockpit.ui.trends.TrendsScreen
+
+// 完整导航图。每个屏幕用 lambda 回调驱动导航，屏幕本身不持有 NavController。
+// 表单页用可选 ?id= 参数区分新增/编辑（ViewModel 通过 SavedStateHandle 读取）。
+@Composable
+fun CareCockpitNavHost(
+    navController: NavHostController,
+    modifier: Modifier = Modifier
+) {
+    // 进入某条记录表单（id 为空表示新增）。
+    fun toForm(base: String, id: String? = null) =
+        navController.navigate(Routes.form(base, id))
+
+    NavHost(
+        navController = navController,
+        startDestination = Routes.DASHBOARD,
+        modifier = modifier
+    ) {
+        // ---- Tab 1: 今日仪表盘 ----
+        composable(Routes.DASHBOARD) {
+            DashboardScreen(
+                onEditCheckIn = { id -> toForm(Routes.CHECK_IN_FORM, id) },
+                onAddEpisode = { toForm(Routes.EPISODE_FORM) },
+                onAddMedication = { toForm(Routes.MEDICATION_FORM) },
+                onAddSleep = { toForm(Routes.SLEEP_FORM) },
+                onAddFriction = { toForm(Routes.FRICTION_FORM) },
+                onOpenReport = { navController.navigate(Routes.REPORT) }
+            )
+        }
+
+        // ---- Tab 2: 记录首页 + 各列表 + 表单 ----
+        composable(Routes.RECORDS) {
+            RecordsHomeScreen(onNavigate = { route -> navController.navigate(route) })
+        }
+        recordListGraph(navController, ::toForm)
+        recordFormGraph(navController)
+
+        // ---- Tab 3: 复查包（内嵌 Trends / WeeklyReview 子模式）----
+        composable(Routes.REPORT) { ReportScreen() }
+        composable(Routes.TRENDS) { TrendsScreen() }
+        composable(Routes.WEEKLY_REVIEW) {
+            WeeklyReviewScreen(onBack = { navController.popBackStack() })
+        }
+
+        // ---- Tab 4: 设置 + 子页 ----
+        composable(Routes.SETTINGS) {
+            SettingsScreen(onNavigate = { route -> navController.navigate(route) })
+        }
+        composable(Routes.BACKUP_RESTORE) { BackupRestoreScreen() }
+        composable(Routes.REMINDER_SETTINGS) {
+            ReminderSettingsScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.SAFETY_PLAN) {
+            SafetyPlanScreen(onBack = { navController.popBackStack() })
+        }
+    }
+}

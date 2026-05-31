@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 基础主题：Material3 + 动态色由 Compose 侧接管，这里仅提供启动前的容器主题。 -->
+    <style name="Theme.CareCockpit" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- 启动屏主题。 -->
+    <style name="Theme.CareCockpit.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="postSplashScreenTheme">@style/Theme.CareCockpit</item>
+    </style>
+</resources>

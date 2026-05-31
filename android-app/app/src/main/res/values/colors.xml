@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AccentColor 取自 iOS Assets.xcassets 的强调色基调，统一品牌观感。 -->
+    <color name="splash_background">#F7F5F2</color>
+    <color name="accent">#4A7C8C</color>
+</resources>

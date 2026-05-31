@@ -1,0 +1,116 @@
+{
+  "_comment": "覆盖五类记录的跨端样本（契约 §6，供 Wave 2 InsightEngine 对拍）。字段名与双端 *BackupDTO 完全一致，可用现有记录 DTO 解码。含手录与健康导入两种 source 的睡眠样本。",
+  "dailyCheckIns": [
+    {
+      "id": "F1111111-0000-0000-0000-000000000001",
+      "date": "2026-03-10T22:00:00Z",
+      "moodScore": 4,
+      "anxietyScore": 7,
+      "energyScore": 3,
+      "sleepHours": 5.0,
+      "sleepQuality": 4,
+      "bodyStatus": "疲惫",
+      "startupDifficulty": 7,
+      "note": "睡得少的一天",
+      "createdAt": "2026-03-10T22:05:00Z",
+      "tags": ["考试周"]
+    },
+    {
+      "id": "F1111111-0000-0000-0000-000000000002",
+      "date": "2026-03-11T22:00:00Z",
+      "moodScore": 6,
+      "anxietyScore": 4,
+      "energyScore": 6,
+      "sleepHours": 7.5,
+      "sleepQuality": 7,
+      "startupDifficulty": 4,
+      "note": "睡饱了好一些",
+      "createdAt": "2026-03-11T22:05:00Z",
+      "tags": []
+    }
+  ],
+  "anxietyEpisodes": [
+    {
+      "id": "F2222222-0000-0000-0000-000000000001",
+      "startTime": "2026-03-10T09:15:00Z",
+      "endTime": "2026-03-10T09:45:00Z",
+      "intensity": 8,
+      "symptoms": ["心慌", "出汗"],
+      "triggers": ["考试临近"],
+      "copingActions": ["深呼吸", "离开现场"],
+      "medicationTaken": true,
+      "note": "睡眠短的那天发作",
+      "createdAt": "2026-03-10T09:50:00Z",
+      "tags": ["考试周"]
+    }
+  ],
+  "medicationLogs": [
+    {
+      "id": "F3333333-0000-0000-0000-000000000001",
+      "time": "2026-03-10T09:20:00Z",
+      "medicineName": "按医嘱药物",
+      "doseText": "0.5片",
+      "reason": "发作时",
+      "effectOnsetMinutes": 20,
+      "sedationLevel": 3,
+      "sedationDurationHours": 2.0,
+      "sideEffects": ["困倦"],
+      "note": "",
+      "createdAt": "2026-03-10T09:25:00Z",
+      "tags": []
+    }
+  ],
+  "studyFrictionLogs": [
+    {
+      "id": "F4444444-0000-0000-0000-000000000001",
+      "time": "2026-03-11T14:00:00Z",
+      "subject": "英语",
+      "plannedTask": "背一组单词",
+      "frictionTypes": ["注意力涣散"],
+      "minimumNextStep": "只背五个",
+      "completedMinimumStep": true,
+      "note": "",
+      "createdAt": "2026-03-11T14:05:00Z"
+    }
+  ],
+  "sleepSessions": [
+    {
+      "id": "F5555555-0000-0000-0000-000000000001",
+      "startTime": "2026-03-09T23:30:00Z",
+      "endTime": "2026-03-10T04:30:00Z",
+      "durationMinutes": 300,
+      "sleepType": "夜间睡眠",
+      "sleepQuality": 4,
+      "wakeEnergy": 3,
+      "wakeMood": 4,
+      "preSleepState": ["焦虑"],
+      "afterWakeState": ["没睡够"],
+      "relatedMedication": false,
+      "relatedAnxiety": true,
+      "relatedIllness": false,
+      "note": "手录的短睡眠",
+      "source": "manual",
+      "createdAt": "2026-03-10T04:35:00Z"
+    },
+    {
+      "id": "F5555555-0000-0000-0000-000000000002",
+      "startTime": "2026-03-10T23:15:00Z",
+      "endTime": "2026-03-11T06:45:00Z",
+      "durationMinutes": 450,
+      "sleepType": "夜间睡眠",
+      "sleepQuality": 7,
+      "wakeEnergy": 6,
+      "wakeMood": 6,
+      "preSleepState": ["平静"],
+      "afterWakeState": ["精神不错"],
+      "relatedMedication": false,
+      "relatedAnxiety": false,
+      "relatedIllness": false,
+      "note": "健康库导入的睡眠",
+      "source": "healthImport",
+      "externalId": "hc-sample-0001",
+      "importedAt": "2026-03-11T07:00:00Z",
+      "createdAt": "2026-03-11T06:50:00Z"
+    }
+  ]
+}

@@ -13,6 +13,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Button
@@ -50,6 +51,11 @@ fun OnboardingScreen(
             icon = Icons.Filled.MedicalServices,
             title = "不能替代医生",
             message = "这里的记录只供你和医生参考，不能用来自己诊断病情或调整用药。"
+        ),
+        OnboardingPageData(
+            icon = Icons.Filled.Lock,
+            title = "数据主权在你",
+            message = "默认不联网、不上传、不统计，所有记录都存在你这台设备上。健康数据可选接入、默认关闭，导入后同样只存本机、随时可删。"
         ),
         OnboardingPageData(
             icon = Icons.Filled.Shield,

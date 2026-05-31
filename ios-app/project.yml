@@ -18,6 +18,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.shennaitong.CareCockpit
         PRODUCT_NAME: CareCockpit
         INFOPLIST_KEY_CFBundleDisplayName: Care Cockpit
+        # 健康数据「读」权限用途说明（A1 睡眠自动填充）。只声明 Share（读），不声明 Update（写），确保绝不写健康库（R1/R2）。
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "用于读取你的睡眠数据，自动帮你补全睡眠记录。数据只存在本机、不上传，你可以随时关闭或删除。"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

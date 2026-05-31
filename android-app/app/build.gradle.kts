@@ -11,7 +11,8 @@ plugins {
 
 android {
     namespace = "com.shennaitong.carecockpit"
-    compileSdk = 35
+    // compileSdk 36：androidx.health.connect:connect-client 1.1.0 要求编译期 SDK ≥ 36（Wave 1 A1 睡眠导入）。
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.shennaitong.carecockpit"
@@ -94,6 +95,9 @@ dependencies {
 
     // DataStore（对应 UserDefaults）。
     implementation(libs.androidx.datastore.preferences)
+
+    // Health Connect 客户端（A1 睡眠自动填充）。仅读睡眠，绝不写健康库（R1/R2）。
+    implementation(libs.androidx.health.connect.client)
 
     // kotlinx.serialization（对应 Codable）。
     implementation(libs.kotlinx.serialization.json)

@@ -31,8 +31,17 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text("当前版本所有数据仅保存在本机，不联网、不上传、不统计。")
+                Text(AppConstants.privacyNote)
                     .font(.callout)
+                    .foregroundStyle(.secondary)
+
+                NavigationLink {
+                    DataSourceView()
+                } label: {
+                    Label("数据来源与权限", systemImage: "externaldrive.badge.person.crop")
+                }
+                Text("查看睡眠数据的手动/导入占比，管理系统健康接入。")
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
             } header: {
                 Text("隐私")

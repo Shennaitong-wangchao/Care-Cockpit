@@ -30,6 +30,8 @@ object Routes {
     const val SAFETY_PLAN = "safety_plan"
     const val BACKUP_RESTORE = "backup_restore"
     const val REMINDER_SETTINGS = "reminder_settings"
+    // X2 数据源与权限中心（对应 iOS DataSourceView）。
+    const val DATA_SOURCE = "data_source"
 
     const val ARG_ID = "id"
 

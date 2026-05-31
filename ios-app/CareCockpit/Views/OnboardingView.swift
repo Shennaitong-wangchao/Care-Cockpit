@@ -21,6 +21,12 @@ struct OnboardingView: View {
                 )
 
                 OnboardingPage(
+                    systemImage: "lock.shield",
+                    title: "数据主权在你",
+                    message: "默认不联网、不上传、不统计，所有记录都存在你这台设备上。健康数据可选接入、默认关闭，导入后同样只存本机、随时可删。"
+                )
+
+                OnboardingPage(
                     systemImage: "exclamationmark.shield",
                     title: "紧急情况",
                     message: "如果出现呼吸困难、意识混乱、叫不醒、胸痛明显、强烈自伤冲动等情况，请马上联系家人、医生或拨打急救电话。"

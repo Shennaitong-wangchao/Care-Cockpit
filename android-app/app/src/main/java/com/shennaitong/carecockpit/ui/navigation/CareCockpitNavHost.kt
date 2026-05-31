@@ -26,6 +26,7 @@ import com.shennaitong.carecockpit.ui.safety.SafetyPlanScreen
 import com.shennaitong.carecockpit.ui.settings.ReminderSettingsScreen
 import com.shennaitong.carecockpit.ui.settings.SettingsScreen
 import com.shennaitong.carecockpit.ui.settings.backup.BackupRestoreScreen
+import com.shennaitong.carecockpit.ui.settings.datasource.DataSourceScreen
 import com.shennaitong.carecockpit.ui.trends.TrendsScreen
 
 // 完整导航图。每个屏幕用 lambda 回调驱动导航，屏幕本身不持有 NavController。
@@ -80,6 +81,9 @@ fun CareCockpitNavHost(
         }
         composable(Routes.SAFETY_PLAN) {
             SafetyPlanScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.DATA_SOURCE) {
+            DataSourceScreen(onBack = { navController.popBackStack() })
         }
     }
 }

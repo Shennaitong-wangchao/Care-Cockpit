@@ -179,6 +179,11 @@ private fun SettingsContent(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    NavigationRow(
+                        title = "数据来源与权限",
+                        onClick = { onNavigate(Routes.DATA_SOURCE) }
+                    )
+                    FootnoteText("查看睡眠数据的手动/导入占比，管理系统健康接入。")
                 }
             }
 

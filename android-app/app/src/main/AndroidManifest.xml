@@ -11,6 +11,17 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- 生物识别隐私锁。 -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- A1 睡眠自动填充：仅请求「读」睡眠，绝不声明写权限（R1/R2，健康库只读不外传）。 -->
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+
+    <!-- Health Connect SDK 自身要求 minSdk 26；本 App minSdk 24，用 overrideLibrary 让 manifest 合并通过。
+         运行时由 HealthConnectSleepProvider 按 SDK_INT/getSdkStatus 判断可用性，低版本优雅降级（R12）。 -->
+    <uses-sdk tools:overrideLibrary="androidx.health.connect.client" />
+
+    <!-- Android 13 及以下需声明对 Health Connect App 的包可见性，否则查不到其安装状态（降级判断依赖此项）。 -->
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
 
     <application
         android:name=".CareCockpitApplication"

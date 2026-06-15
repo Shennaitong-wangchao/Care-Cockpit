@@ -1,0 +1,14 @@
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+
+android-app/gradlew text eol=lf
+*.swift linguist-language=Swift
+*.kt linguist-language=Kotlin

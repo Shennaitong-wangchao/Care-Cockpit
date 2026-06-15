@@ -1,10 +1,21 @@
 # Care Cockpit
 
+[![Android CI](https://github.com/Shennaitong-wangchao/Care-Cockpit/actions/workflows/android.yml/badge.svg)](https://github.com/Shennaitong-wangchao/Care-Cockpit/actions/workflows/android.yml)
+[![iOS Build](https://github.com/Shennaitong-wangchao/Care-Cockpit/actions/workflows/ios.yml/badge.svg)](https://github.com/Shennaitong-wangchao/Care-Cockpit/actions/workflows/ios.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 > 当前版本：**1.0.0**（iOS / Android 双端对齐）。版本总览见 `docs/RELEASE_NOTES_v1.0.md`。
 
 Care Cockpit 是一个 local-first、privacy-first 的个人状态记录与复查沟通工具。它帮助用户记录焦虑/惊恐发作、用药情况、睡眠片段、每日状态、学习启动摩擦、近期趋势，并生成适合给医生、家长或自己复盘的材料。
 
 本仓库包含 **iOS** 与 **Android** 两个独立 App，共享同一套产品设计、数据模型与业务逻辑（行为对齐，互相不依赖）。
+
+## 项目状态
+
+- 开源状态：公开仓库，当前维护主分支 `main`
+- 许可证：MIT
+- 数据策略：默认不联网、不登录、不上传、不接 AI、不接云同步、不做使用统计
+- 维护重点：隐私保护、医疗边界、双端行为一致、备份兼容、危机场景安全
 
 ## 仓库结构
 
@@ -43,11 +54,11 @@ Care Cockpit/
 ```bash
 cd ios-app
 xcodegen generate
-xcodebuild -project CareCockpit.xcodeproj -scheme CareCockpit -destination 'generic/platform=iOS Simulator' build
+xcodebuild -project CareCockpit.xcodeproj -scheme CareCockpit -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO
 xcodebuild test -project CareCockpit.xcodeproj -scheme CareCockpit -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-需要 Xcode 17+、iOS 17+ 模拟器、XcodeGen。
+需要 Xcode、iOS 17+ SDK、iOS 模拟器、XcodeGen。真机运行或归档时请使用自己的 Apple Developer Team。
 
 ## Android 构建
 
@@ -57,7 +68,17 @@ cd android-app
 ./gradlew :app:testDebugUnitTest    # 运行单元测试
 ```
 
-需要 JDK 17、Android SDK（compileSdk 35）。minSdk 24（通过 core library desugaring 启用 java.time）。包名 `com.shennaitong.carecockpit`。
+需要 JDK 17、Android SDK（compileSdk 36）。minSdk 24（通过 core library desugaring 启用 java.time）。包名 `com.shennaitong.carecockpit`。
+
+## 开源协作
+
+- 贡献指南：`CONTRIBUTING.md`
+- 行为准则：`CODE_OF_CONDUCT.md`
+- 安全报告：`SECURITY.md`
+- 支持边界：`SUPPORT.md`
+- 首轮开源检查清单：`docs/OPEN_SOURCE_READINESS.md`
+
+提交 issue 或 PR 前，请不要上传真实健康记录、备份文件、电话号码、住址、签名材料或本地配置。
 
 ## 隐私设计
 

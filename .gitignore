@@ -1,7 +1,27 @@
 .DS_Store
+
+# 本地代理/编辑器状态
+.claude/
+.idea/
+.vscode/
+*.iml
+
+# 环境变量与签名材料
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+
+# iOS / Xcode 本地产物
+DerivedData/
 *.xcuserstate
 *.xcscmblueprint
+*.xccheckout
+*.moved-aside
 xcuserdata/
+*.xcworkspace/xcuserdata/
 
 # Android / Gradle 构建产物
 android-app/.gradle/
@@ -10,5 +30,8 @@ android-app/app/build/
 android-app/local.properties
 android-app/.idea/
 android-app/captures/
-*.iml
 .kotlin/
+
+# 日志和临时文件
+*.log
+*.tmp

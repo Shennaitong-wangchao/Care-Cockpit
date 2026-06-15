@@ -111,7 +111,7 @@ dependencies {
     // 生物识别隐私锁（对应 LocalAuthentication）。
     implementation(libs.androidx.biometric)
     // BiometricPrompt 需要 FragmentActivity 宿主。
-    implementation("androidx.fragment:fragment-ktx:1.8.5")
+    implementation("androidx.fragment:fragment-ktx:1.8.9")
 
     // 启动屏。
     implementation(libs.androidx.core.splashscreen)

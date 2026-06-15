@@ -9,16 +9,3 @@ updates:
         patterns:
           - "*"
     open-pull-requests-limit: 5
-
-  - package-ecosystem: "gradle"
-    directory: "/android-app"
-    schedule:
-      interval: "weekly"
-    groups:
-      android-dependencies:
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
-    open-pull-requests-limit: 3
